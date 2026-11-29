@@ -10,6 +10,7 @@
   const BTN_G = BTN + ' bg-slate-100 text-slate-700 hover:bg-slate-200';
   const INP = 'border rounded-lg px-3 py-1.5 text-sm bg-white';
   const CARD = 'bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-3';
+  const SUBBOX = 'rounded-xl border border-slate-200 p-3 space-y-3';   // 흰 상자 안의 작은 구역
   const DAYS5 = [['Mon', '월'], ['Tue', '화'], ['Wed', '수'], ['Thu', '목'], ['Fri', '금']];
   const PALETTE = ['#CFE2F3', '#FCE5CD', '#D9EAD3', '#FFFEB5', '#E4D7F5'];
   const view = $('view');
@@ -71,7 +72,7 @@
   // 예산 페이지에서 비밀번호를 확인하고 넘어온 경우에는 다시 묻지 않습니다.
   try { const jump = sessionStorage.getItem('gp_admin_open'); if (jump) { sessionStorage.removeItem('gp_admin_open'); if (TABS_KEYS.indexOf(jump) >= 0) tab = jump; if (GP.hasLevel('admin')) setTimeout(() => start(), 0); } } catch (e) { /* 무시 */ }
   // 다른 페이지에서 특정 부분으로 바로 가기 (예: 전담 시간표 페이지의 톱니 → 전담 시간표 일괄 업로드)
-  try { const to = sessionStorage.getItem('gp_admin_scroll'); if (to) { sessionStorage.removeItem('gp_admin_scroll'); let n = 0; const t = setInterval(() => { const el = document.getElementById(to); if (el || ++n > 50) { clearInterval(t); if (el) { const box = el.closest('.border.rounded-xl') || el; box.scrollIntoView({ behavior: 'smooth', block: 'center' }); box.style.transition = 'box-shadow .3s'; box.style.boxShadow = '0 0 0 3px #6366f1'; setTimeout(() => { box.style.boxShadow = ''; }, 2500); } } }, 100); } } catch (e) { /* 무시 */ }
+  try { const to = sessionStorage.getItem('gp_admin_scroll'); if (to) { sessionStorage.removeItem('gp_admin_scroll'); let n = 0; const t = setInterval(() => { const el = document.getElementById(to); if (el || ++n > 50) { clearInterval(t); if (el) { const box = el.closest('.border.rounded-xl') || el; box.scrollIntoView({ behavior: 'smooth', block: 'center' }); box.style.transition = 'box-shadow .3s'; box.style.boxShadow = '0 0 0 3px #5f88f3'; setTimeout(() => { box.style.boxShadow = ''; }, 2500); } } }, 100); } } catch (e) { /* 무시 */ }
   async function start() {
     // 학년을 바꾸고 다시 연 경우: 그 학년의 학년도를 지금 학년도에 맞춤(이전 학년도 자료는 보관)
     try { const ny = sessionStorage.getItem('gp_need_year'); if (ny) { sessionStorage.removeItem('gp_need_year'); busy(true, '학년도를 맞추는 중...'); try { await APP.setYear(parseInt(ny, 10)); notifyMeta(); } finally { busy(false); } } } catch (e) { console.error(e); }
@@ -101,7 +102,8 @@
     const sum = () => subs.reduce((a, s) => a + num(s.hours), 0);
     const draw = guardDraw(() => {
       const numIn = (i, k, v, ph) => '<input data-i="' + i + '" data-k="' + k + '" type="number" min="0" value="' + esc(v) + '" placeholder="' + ph + '" class="' + INP + ' w-full text-center">';
-      view.innerHTML = '<div class="' + CARD + '"><h2 class="font-bold text-lg">과목 / 시수 / 전담 설정 <span class="text-xs font-normal text-slate-400">입력하면 바로 저장됩니다</span></h2>' +
+      // 넓은 화면: 왼쪽 과목/시수/전담 설정, 오른쪽 시간표 일괄 업로드 (좁은 화면은 위아래)
+      view.innerHTML = '<style>.gp-time2{display:grid;gap:1.5rem;grid-template-columns:minmax(0,1fr);align-items:start}.gp-time2>.gp-bulkcard{margin-top:0}@media (min-width:1024px){.gp-time2{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}.gp-time2 .gp-bulk3{grid-template-columns:minmax(0,1fr) !important;gap:.75rem}}</style><div class="gp-time2"><div class="' + CARD + '"><h2 class="font-bold text-lg">과목 / 시수 / 전담 설정 <span class="text-xs font-normal text-slate-400">입력하면 바로 저장됩니다</span></h2>' +
         '<div class="overflow-x-auto"><table class="w-full text-sm" style="min-width:540px"><thead><tr class="text-slate-500"><th class="w-6"></th><th class="text-left p-1">과목</th><th class="p-1 w-24">주당 시수</th><th class="p-1 w-28">1학기 총시수</th><th class="p-1 w-28">2학기 총시수</th><th class="p-1 w-14">전담</th><th class="w-8"></th></tr></thead><tbody id="subBody">' +
         subs.map((s, i) => '<tr class="subrow" data-si="' + i + '"><td class="p-1 text-center"><span class="sgrip dnd-handle text-slate-400 text-lg leading-none" title="끌어서 순서 바꾸기">⠿</span></td><td class="p-1"><input data-i="' + i + '" data-k="name" value="' + esc(s.name) + '" class="' + INP + ' w-full" style="min-width:104px"></td>' +
           '<td class="p-1">' + numIn(i, 'hours', s.hours, '') + '</td><td class="p-1">' + numIn(i, 'h1', s.h1, '') + '</td><td class="p-1">' + numIn(i, 'h2', s.h2, '') + '</td>' +
@@ -109,7 +111,7 @@
           '<td class="p-1"><button data-del="' + i + '" class="text-slate-400 hover:text-red-600">✕</button></td></tr>').join('') +
         '</tbody></table></div><div class="flex items-center justify-between"><button id="addSub" class="' + BTN_G + '">+ 과목 추가</button>' +
         '<span class="text-sm text-slate-500">주당 시수 합계 <b id="hsum">' + sum() + '</b></span></div></div>' +
-        bulkHtml();
+        bulkHtml() + '</div>';
       view.querySelectorAll('[data-k]').forEach((el) => el.onchange = () => {
         const s = subs[+el.dataset.i], k = el.dataset.k; s[k] = el.type === 'checkbox' ? el.checked : el.value; if (k === 'hours') $('hsum').textContent = sum(); saveSubs();
       });
@@ -127,11 +129,11 @@
 
 
   // ---------------- 시간표 일괄 업로드: 전담 시간표 · 체육 공간(admin-bulktt.js) · 강좌 일정(admin-bulktt.js) ----------------
-  const bulkHtml = () => '<div class="' + CARD + ' mt-5"><h2 class="font-bold text-lg">시간표 일괄 업로드 <span class="text-xs font-normal text-slate-400">양식을 내려받아 고친 뒤 올리면 한꺼번에 등록됩니다</span></h2>' +
+  const bulkHtml = () => '<div class="' + CARD + ' gp-bulkcard"><h2 class="font-bold text-lg">시간표 일괄 업로드 <span class="text-xs font-normal text-slate-400">양식을 내려받아 고친 뒤 올리면 한꺼번에 등록됩니다</span></h2>' +
     '<style>.gp-bulk3{display:grid;gap:1.25rem;grid-template-columns:minmax(0,1fr)}.gp-bulk3>div{display:flex;flex-direction:column}.gp-bulk3>div>.flex-wrap{margin-top:auto;padding-top:.25rem}@media (min-width:1024px){.gp-bulk3{grid-template-columns:repeat(3,minmax(0,1fr))}}@media (min-width:640px) and (max-width:1023px){.gp-bulk3{grid-template-columns:repeat(2,minmax(0,1fr))}}</style><div class="gp-bulk3">' +
     '<div class="space-y-2 border rounded-xl p-4"><h3 class="font-semibold">전담 시간표</h3>' +
     '<p class="text-sm text-slate-500">전담 시간표 페이지와 같은 모양의 엑셀(.xlsx)입니다. 전담(과목·담당학급)·학기마다 시트가 하나씩 있고, 양식은 비어 있습니다. 칸에 학급 번호(예: 3 · 3반 · 과(6-3))를 적으면 등록되고, 비워 둔 칸은 지금 등록된 내용을 그대로 둡니다. 시트 이름과 표 모양은 바꾸지 마세요.</p>' +
-    '<div class="flex flex-wrap gap-2"><button id="spTpl" class="' + BTN_G + '">양식 다운로드 (.xlsx)</button><label class="' + BTN_G + ' cursor-pointer">엑셀 업로드<input id="spUp" type="file" accept=".xlsx" class="hidden"></label></div></div>' +
+    '<div class="flex flex-wrap gap-1"><button type="button" data-gpi="upload" data-tip="데이터 업로드" onclick="this.nextElementSibling.click()"></button><input id="spUp" type="file" accept=".xlsx" class="hidden"><button id="spTpl" type="button" data-gpi="template" data-tip="업로드 양식 다운"></button></div></div>' +
     '<div id="bulkGym" class="space-y-2 border rounded-xl p-4"></div><div id="bulkAdd" class="space-y-2 border rounded-xl p-4"></div>' +
     '</div></div>';
   const saveXlsx = (sheets, fileName) => {
@@ -154,16 +156,20 @@
   const specialData = async () => { const r = JSON.parse(await GP.SERVER.getAllTimetableData()); if (!r.success) throw new Error(r.error || '전담 시간표를 불러오지 못했습니다.'); return r.data || {}; };
   function bindBulk() {
     if (!$('spTpl')) return;
-    $('spTpl').onclick = () => guard(async () => {
+    $('spTpl').onclick = () => guard(async () => { saveXlsx(await spSheets(false), '전담시간표_양식.xlsx'); toast('양식을 내려받았습니다.'); });
+    bindBulkRest();
+  }
+  // 전담 시간표 업로드 양식(전담·학기마다 페이지 모양 시트). filled 이면 지금 입력된 학급을 칸에 채움(데이터 다운로드용, 예시·사용법 시트 없음)
+  async function spSheets(filled) {
       const data = await specialData(); const labels = Object.keys(data); if (!labels.length) throw new Error('등록된 전담교사가 없습니다. 학년 기초 설정에서 전담교사를 먼저 등록하세요.');
       const sheets = []; const days = ['월', '화', '수', '목', '금'];
       sheetPlan(data).forEach((pl) => {
         const d = pl.d, n = pl.n, label = pl.label; const np = d.np || 6; const merges = [];
         const head1 = [{ v: d.title, s: 'title' }]; const head2 = [{ v: '', s: 'header' }, { v: '', s: 'header' }]; const head3 = [{ v: '주', s: 'header' }, { v: '기간', s: 'header' }];
         days.forEach((dn, i) => { for (let p = 0; p < np; p++) { head2.push({ v: p === 0 ? dn + '요일' : '', s: 'header' }); head3.push({ v: (d.names && d.names[p]) || p + 1, s: 'header' }); } merges.push(XlsxLite.colName(2 + i * np) + '2:' + XlsxLite.colName(2 + i * np + np - 1) + '2'); });
-        const body = d.bottom.map((row) => row.map((v, ci) => ({ v: ci < 2 ? v : '', s: 'center' })));   // 양식에는 주·기간만 채우고 입력 칸은 비워 둡니다
+        const body = d.bottom.map((row) => row.map((v, ci) => ({ v: ci < 2 || filled ? v : '', s: 'center' })));   // 양식에는 주·기간만 채우고 입력 칸은 비워 둡니다
         sheets.push({ name: pl.name, widths: [6, 14].concat(Array(5 * np).fill(5)), freezeRow: 3, merges, rows: [head1, head2, head3].concat(body) });
-        if (!sheets.some((x) => x.name === '작성 예시')) {   // 첫 시트 모양 그대로 몇 칸을 채운 예시 (올릴 때 이 시트는 읽지 않음)
+        if (!filled && !sheets.some((x) => x.name === '작성 예시')) {   // 첫 시트 모양 그대로 몇 칸을 채운 예시 (올릴 때 이 시트는 읽지 않음)
           const o = d.options.filter(Boolean), c1 = o[0] || '1', c2 = o[1] || c1, num = (x) => (/^\d+$/.test(x) ? x : '');
           const ex = body.slice(0, Math.min(4, body.length)).map((row, w) => row.map((cell, ci) => {
             if (ci < 2) return cell; const p = (ci - 2) % np, day = Math.floor((ci - 2) / np);
@@ -174,9 +180,10 @@
         }
       });
       { const i = sheets.findIndex((x) => x.name === '작성 예시'); if (i > 0) sheets.push(sheets.splice(i, 1)[0]); }   // 예시 시트는 맨 뒤로
-      sheets.push({ name: '사용법', widths: [90], rows: [[{ v: '사용법', s: 'title' }], ['전담(과목·담당학급)·학기마다 시트가 하나씩 있고 시트 이름은 과목(담당학급반)_학기 형식입니다(예: 과학(1,2반)_1학기). 시트 이름과 위 3줄(제목·요일·교시 번호), 주·기간 열은 바꾸지 마세요.'], ['칸에 학급 번호(예: 3, 3반, 과(6-3))를 적으면 그 교시에 등록됩니다. 비워 둔 칸은 지금 등록된 내용을 그대로 둡니다(지우려면 전담 시간표 페이지에서 지우세요).'], ['시수가 비어 있어도 상관없습니다. 학급이 담당 학급이 아니거나 잘못된 값이면 올릴 때 알려 드립니다.'], ['저장한 뒤 학년 관리자 > 시간표 설정 > 전담 시간표 > 엑셀 업로드로 올리세요.']].map((r) => r.map((c) => (typeof c === 'string' ? { v: c, s: 'text' } : c))) });
-      saveXlsx(sheets, '전담시간표_양식.xlsx'); toast('양식을 내려받았습니다.');
-    });
+      if (!filled) sheets.push({ name: '사용법', widths: [90], rows: [[{ v: '사용법', s: 'title' }], ['전담(과목·담당학급)·학기마다 시트가 하나씩 있고 시트 이름은 과목(담당학급반)_학기 형식입니다(예: 과학(1,2반)_1학기). 시트 이름과 위 3줄(제목·요일·교시 번호), 주·기간 열은 바꾸지 마세요.'], ['칸에 학급 번호(예: 3, 3반, 과(6-3))를 적으면 그 교시에 등록됩니다. 비워 둔 칸은 지금 등록된 내용을 그대로 둡니다(지우려면 전담 시간표 페이지에서 지우세요).'], ['시수가 비어 있어도 상관없습니다. 학급이 담당 학급이 아니거나 잘못된 값이면 올릴 때 알려 드립니다.'], ['저장한 뒤 학년 관리자 > 시간표 설정 > 전담 시간표 > 엑셀 업로드로 올리세요.']].map((r) => r.map((c) => (typeof c === 'string' ? { v: c, s: 'text' } : c))) });
+      return sheets;
+  }
+  function bindBulkRest() {
     // 칸에 '과(6-1)' · '(6-1)' · '6-1' · '1반' 처럼 적어도 학급 번호('1')로 바꿔 읽습니다.
     const classFromCell = (raw) => { let v = String(raw === undefined || raw === null ? '' : raw).trim(), m;
       if ((m = /\(\s*\d+\s*[-－–]\s*(\d+)\s*\)\s*$/.exec(v)) || (m = /^\d+\s*[-－–]\s*(\d+)$/.exec(v))) return m[1];
@@ -235,12 +242,13 @@
   // part: 'year' = 학년도 설정 탭(학년도·학기, 교시, 주간시수, 학교 기초 일정), 'basic' = 학년 기초 설정 탭(학급 및 교사)
   // 오래 걸리는 작업 중: 화면 가운데 빙글빙글 + 다른 곳을 누르지 못하게 막음
   function busy(on, msg) {
+    if (window.GPI && GPI.busy) return GPI.busy(on, msg || '처리 중...');   // 모든 페이지 같은 모양
     let el = document.getElementById('gp-busy');
     if (!el) {
       el = document.createElement('div'); el.id = 'gp-busy';
       el.style.cssText = 'position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;background:rgba(15,23,42,.28);backdrop-filter:blur(1px)';
       el.innerHTML = '<div style="background:#fff;border-radius:16px;padding:22px 28px;box-shadow:0 10px 30px rgba(0,0,0,.18);display:flex;flex-direction:column;align-items:center;gap:12px;min-width:200px">' +
-        '<div style="width:42px;height:42px;border:4px solid #e0e7ff;border-top-color:#4f46e5;border-radius:50%;animation:gpspin .8s linear infinite"></div><div id="gp-busy-msg" style="font-size:14px;font-weight:600;color:#334155"></div></div>';
+        '<div style="width:42px;height:42px;border:4px solid #dfe8fd;border-top-color:#4f78f2;border-radius:50%;animation:gpspin .8s linear infinite"></div><div id="gp-busy-msg" style="font-size:14px;font-weight:600;color:#334155"></div></div>';
       const st = document.createElement('style'); st.textContent = '@keyframes gpspin{to{transform:rotate(360deg)}}'; document.head.appendChild(st);
       el.addEventListener('keydown', (e) => e.preventDefault(), true); document.body.appendChild(el);
     }
@@ -338,7 +346,7 @@
       const evCount = items.length;
       const evHtml = items.map((e, i) => '<tr class="border-t"><td class="p-1.5 whitespace-nowrap">' + ymd(e.start) + (e.end && ymd(e.end) !== ymd(e.start) ? ' ~ ' + ymd(e.end) : '') + '</td>' +
         '<td class="p-1.5 whitespace-pre-wrap">' + (e.kind === 'holiday' ? '<span class="text-xs px-1.5 py-0.5 rounded bg-pink-100 text-red-600 mr-1">휴일</span>' : '') + esc(e.name) + '</td>' +
-        '<td class="p-1.5 whitespace-nowrap text-right"><button data-eedit="' + i + '" class="text-slate-500 hover:text-indigo-600 mr-2">수정</button><button data-edel="' + i + '" class="text-slate-400 hover:text-red-600">삭제</button></td></tr>').join('');
+        '<td class="p-1.5 whitespace-nowrap text-right"><button data-eedit="' + i + '" type="button" class="gpi-btn gpi-sm" data-tip="수정" aria-label="수정">' + GPI.svg('edit') + '</button><button data-edel="' + i + '" type="button" class="gpi-btn gpi-sm" data-tip="삭제" aria-label="삭제">' + GPI.svg('trash') + '</button></td></tr>').join('');
       const ed = editItem;
       const classHtml = g.classNames.map((n, i) => '<span class="inline-flex items-center gap-1 bg-slate-100 rounded-lg px-2 py-1 text-sm"><span data-cn="' + i + '">' + esc(n) + '</span><button data-cedit="' + i + '" title="이름 수정">✏️</button></span>').join(' ');
       const homeHtml = g.classNames.map((n) => {
@@ -373,7 +381,7 @@
         '<label class="flex items-center gap-1 text-sm"><input id="evHol" type="checkbox" ' + (ed && ed.kind === 'holiday' ? 'checked' : '') + '> 휴일</label>' +
         '<button id="evSave" class="' + BTN_P + '">' + (ed ? '수정 저장' : '추가') + '</button>' + (ed ? '<button id="evCancel" class="' + BTN_G + '">취소</button>' : '') + '</div>' +
         '<p class="text-xs text-slate-400">종료일을 비워 두면 하루짜리 일정입니다. 휴일(선거일, 임시공휴일 등)로 체크하면 data_basic 의 holiday 필드에 저장됩니다.</p>' +
-        '<div class="flex flex-wrap gap-2 items-center"><button id="tpl" class="' + BTN_G + '">양식 다운로드 (.xlsx)</button><label class="' + BTN_G + ' cursor-pointer">엑셀·CSV 업로드<input id="csv" type="file" accept=".xlsx,.csv,text/csv" class="hidden"></label></div>' +
+        '<div class="flex flex-wrap gap-2 items-center"><button type="button" data-gpi="upload" data-tip="데이터 업로드" onclick="this.nextElementSibling.click()"></button><input id="csv" type="file" accept=".xlsx,.csv,text/csv" class="hidden"><button id="tpl" type="button" data-gpi="template" data-tip="업로드 양식 다운"></button></div>' +
         '<div class="flex items-center justify-between"><span class="text-xs text-slate-400">' + evCount + '개 일정</span><button id="evExpand" class="' + BTN_G + '">' + (window.__evOpen ? '접기' : '펼침 보기') + '</button></div>' +
         '<div id="evBox" class="border rounded-lg" style="' + (window.__evOpen ? '' : 'max-height:615px;overflow-y:auto;') + '"><table class="w-full text-sm"><tbody>' + (evHtml || '<tr><td class="p-4 text-center text-slate-400">이 학년도에 등록된 일정이 없습니다.</td></tr>') + '</tbody></table></div></div>';
       const classCard =
@@ -504,10 +512,10 @@
       view.querySelectorAll('[data-eedit]').forEach((b) => b.onclick = () => { editItem = items[+b.dataset.eedit]; draw(); });
       view.querySelectorAll('[data-edel]').forEach((b) => b.onclick = () => { if (confirm('이 일정을 삭제할까요?')) guard(async () => { await APP.deleteBaseItem(items[+b.dataset.edel]); await loadYearData(); draw(); }, '삭제되었습니다.'); });
       $('tpl').onclick = () => {   // 입력할 시트 + 작성 예시 시트
-        const H = ['학교 행사', '시작 날짜', '종료 날짜', '휴일 여부'].map((v) => ({ v, s: 'header' })), W = [26, 14, 14, 10];
+        const H = ['시작일', '종료일', '일정', '휴일 여부'].map((v) => ({ v, s: 'header' })), W = [14, 14, 26, 10];
         saveXlsx([
           { name: '기초 일정', widths: W, freezeRow: 1, rows: [H] },
-          { name: '작성 예시', widths: W, rows: [H, ['개학식', g.year + '-03-02', '', ''], ['중간고사', g.year + '-04-20', g.year + '-04-24', ''], ['전국동시지방선거', (g.year + 1) + '-06-03', '', '휴일'],
+          { name: '작성 예시', widths: W, rows: [H, [g.year + '-03-02', '', '개학식', ''], [g.year + '-04-20', g.year + '-04-24', '중간고사', ''], [(g.year + 1) + '-06-03', '', '전국동시지방선거', '휴일'],
             ['※ 이 시트는 읽지 않습니다. [기초 일정] 시트에 같은 형식으로 적어 주세요. 하루짜리 일정은 종료 날짜를 비우고, 쉬는 날은 휴일 여부에 "휴일"이라고 적습니다. 이미 등록된 일정(이름·날짜가 같은 것)은 건너뜁니다.']] }
         ], '기초일정_양식.xlsx'); toast('양식을 내려받았습니다.');
       };
@@ -516,9 +524,14 @@
         if (/\.xlsx$/i.test(f.name)) {   // 엑셀: [기초 일정] 시트(없으면 '작성 예시'가 아닌 첫 시트)
           const sh = await ExtViewer.parseXlsx(new Uint8Array(await f.arrayBuffer())); const s0 = sh.find((x) => x.name === '기초 일정') || sh.find((x) => x.name !== '작성 예시') || sh[0];
           const serial = (v) => (/^\d{5}$/.test(v) ? (() => { const d = new Date(Math.round((Number(v) - 25569) * 86400000)); return GP.ymd(new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())); })() : v);
-          rows = []; for (let i = 0; i < s0.rows; i++) rows.push([0, 1, 2, 3].map((c) => { const v = cellOf(s0, i, c); return c === 1 || c === 2 ? serial(v) : v; })); rows = rows.filter((x) => x.some((v) => v));
+          rows = []; for (let i = 0; i < s0.rows; i++) rows.push([0, 1, 2, 3].map((c) => serial(cellOf(s0, i, c))));   // 날짜 칸 위치는 머리글로 찾으므로 엑셀 날짜 숫자는 어느 칸이든 바꿈 rows = rows.filter((x) => x.some((v) => v));
         } else rows = parseCSV(await readCsvFile(f));
-        const body = rows.length && /학교|행사|일정/.test(rows[0][0]) ? rows.slice(1) : rows; const ok = [], bad = [];
+        // 머리글로 열을 찾음: 새 양식(시작일·종료일·일정·휴일 여부)과 예전 양식(학교 행사·시작 날짜·종료 날짜·휴일 여부) 모두
+        const hd = (rows[0] || []).map((v) => str(v).replace(/\s+/g, ''));
+        const fi = (re) => hd.findIndex((v) => re.test(v));
+        let body = rows, map = [0, 1, 2, 3];
+        if (hd.some((v) => /시작|종료|행사|일정|휴일/.test(v))) { body = rows.slice(1); const iS = fi(/시작/), iE = fi(/종료/), iN = fi(/행사|일정|이름/), iH = fi(/휴일/); map = [iN < 0 ? 0 : iN, iS < 0 ? 1 : iS, iE < 0 ? 2 : iE, iH < 0 ? 3 : iH]; }
+        body = body.map((c) => map.map((i) => c[i])); const ok = [], bad = [];
         const have = new Set(items.map((x) => [str(x.name).trim(), x.start ? GP.ymd(x.start) : '', GP.ymd(x.end || x.start)].join('|'))); let dup = 0;   // 이미 있는 일정은 건너뜀(기존 일정은 지우지 않음)
         body.forEach((c, i) => {
           const name = str(c[0]).trim(), a = toDate(c[1]), b = toDate(c[2]);
@@ -630,16 +643,16 @@
         const k = dk + '|' + t + '|' + s, on = !!cfg[semKey][k];
         return '<td class="border text-center p-0" style="' + (on ? 'background:' + colorOf(i, s) + ';' : '') + (i === 0 ? sepL : '') + '"><input type="checkbox" style="width:14px;height:14px" data-sem="' + semKey + '" data-k="' + esc(k) + '" data-sp="' + esc(s) + '" ' + (on ? 'checked' : '') + '></td>';
       }).join('')).join('') + '</tr>').join('');
-      return '<div class="' + CARD + ' !p-3"><div class="flex items-center justify-between"><h3 class="font-bold">' + semName + '</h3><button data-fold="' + semKey + '" class="' + BTN_G + ' !py-1">' + (open[semKey] ? '접기' : '펼치기') + '</button></div>' +
+      return '<div class="' + SUBBOX + '"><div class="flex items-center justify-between"><h3 class="font-bold">' + semName + '</h3><button data-fold="' + semKey + '" class="' + BTN_G + ' !py-1">' + (open[semKey] ? '접기' : '펼치기') + '</button></div>' +
         (open[semKey] ? (n ? '<div class="overflow-x-auto"><table class="text-center border-collapse text-xs" style="table-layout:fixed;width:100%;min-width:' + (56 + n * 5 * 26) + 'px"><colgroup><col style="width:3.6rem"></colgroup><thead><tr><th rowspan="2" class="border bg-slate-100 text-xs" style="white-space:nowrap">교시</th>' + hdr + '</tr><tr>' + sub2 + '</tr></thead><tbody>' + body + '</tbody></table></div>' : '<p class="text-sm text-slate-400">공간을 먼저 추가하세요.</p>') : '') + '</div>';
     };
 
     const exPanel = (key, title, blue) => {
       const c = blue ? { btn: 'bg-blue-600 hover:bg-blue-700', item: 'bg-sky-100' } : { btn: 'bg-red-600 hover:bg-red-700', item: 'bg-pink-100' };
       const all = gym.map((x) => x.value).concat(room.map((x) => x.value)).filter(Boolean);
-      return '<div class="' + CARD + '"><h3 class="font-bold">' + title + '</h3><div class="flex flex-wrap gap-2 sticky top-0 bg-white">' +
+      return '<div class="' + SUBBOX + '"><h3 class="font-bold">' + title + '</h3><div class="flex flex-wrap gap-2 sticky top-0 bg-white">' +
         '<input type="date" data-exd="' + key + '" value="' + lastDate + '" class="' + INP + '"><select data-exp="' + key + '" class="' + INP + '">' + times.map((t) => '<option>' + esc(t) + '</option>').join('') + '</select>' +
-        '<select data-exs="' + key + '" class="' + INP + '">' + all.map((s) => '<option>' + esc(s) + '</option>').join('') + '</select><button data-exadd="' + key + '" class="' + BTN + ' text-white ' + c.btn + '">추가</button></div>' +
+        '<select data-exs="' + key + '" class="' + INP + '">' + all.map((s) => '<option>' + esc(s) + '</option>').join('') + '</select><button data-exadd="' + key + '" class="' + BTN + ' text-white ' + c.btn + '">' + (blue ? '열기' : '닫기') + '</button></div>' +
         '<div class="space-y-1 max-h-64 overflow-auto">' + (cfg[key] || []).map((e, i) => '<div class="flex items-center justify-between rounded-lg px-3 py-1.5 text-sm ' + c.item + '"><span>' + esc(e.date) + ' · ' + esc(e.period) + ' · ' + esc(e.space) + '</span><button data-exdel="' + key + '" data-i="' + i + '" class="text-slate-500 hover:text-red-700 px-2 py-1 -my-1 -mr-2 text-base leading-none" aria-label="삭제">✕</button></div>').join('') + '</div></div>';
     };
 
@@ -691,9 +704,9 @@
 
     const drawTables = () => {
       const spaces = (sub === 'gym' ? gym : room).map((x) => x.value).filter(Boolean);
-      $('tables').innerHTML = '<div class="flex gap-2"><button data-sub="gym" class="' + BTN + ' ' + (sub === 'gym' ? 'bg-indigo-600 text-white' : 'bg-white border') + '">체육 공간 개방 설정</button><button data-sub="room" class="' + BTN + ' ' + (sub === 'room' ? 'bg-indigo-600 text-white' : 'bg-white border') + '">특별실 개방 설정</button></div>' +
+      $('tables').innerHTML = '<div class="' + CARD + '"><div class="flex gap-2"><button data-sub="gym" class="' + BTN + ' ' + (sub === 'gym' ? 'bg-indigo-600 text-white' : 'bg-white border') + '">체육 공간 개방 설정</button><button data-sub="room" class="' + BTN + ' ' + (sub === 'room' ? 'bg-indigo-600 text-white' : 'bg-white border') + '">특별실 개방 설정</button></div>' +
         table('sem1', '1학기', spaces) + table('sem2', '2학기', spaces) +
-        '<h2 class="font-bold text-lg pt-2">예외 설정</h2><div class="grid md:grid-cols-2 gap-5">' + exPanel('exceptions', '닫힌 곳 열기', true) + exPanel('closeExceptions', '열린 곳 닫기', false) + '</div>';
+        '<h3 class="font-bold pt-1">예외 설정</h3><div class="grid md:grid-cols-2 gap-3">' + exPanel('exceptions', '닫힌 곳 열기', true) + exPanel('closeExceptions', '열린 곳 닫기', false) + '</div></div>';   // 체육/특별실 개방 설정·1학기·2학기·예외 설정을 하나의 흰 상자 안에
       bindTables(spaces);
     };
     const bindTables = () => {
@@ -750,14 +763,16 @@
     let layout = await GP.getCfg('budget_layout', {}); if (!layout || typeof layout !== 'object') layout = {};
     if (layout.supply && !layout.supply1) { layout.supply1 = layout.supply; delete layout.supply; }
     let items = (await GP.readList('list_budget')).map((i) => ({ name: i.value, amount: num(i.row.list_budget_amount), color: str(i.row.list_budget_color).trim(), pages: str(i.row.list_budget_pages).trim() ? str(i.row.list_budget_pages).split(',').filter(Boolean).map((p) => (p === 'supply' ? 'supply1' : p)) : ['budget'],
-      kind: str(i.row.list_budget_kind).trim(), classes: str(i.row.list_budget_classes).split(',').map((x) => x.trim()).filter(Boolean), common: (i.row.list_budget_common === undefined || i.row.list_budget_common === null) ? '' : i.row.list_budget_common }));
+      kind: str(i.row.list_budget_kind).trim(), classes: str(i.row.list_budget_classes).split(',').map((x) => x.trim()).filter(Boolean), common: (i.row.list_budget_common === undefined || i.row.list_budget_common === null) ? '' : i.row.list_budget_common, bar: str(i.row.list_budget_bar).trim() !== '0', ov: str(i.row.list_budget_ov).trim() }));
     const allClasses = (await APP.getGeneral()).classNames.slice();   // 반별사용액 통계의 기본 학급 = 관리자 > 학년 기초 설정의 학급
     items.forEach((it) => { if (/학년회비|친목회비/.test(it.name) && it.pages.indexOf('budget') >= 0 && it.pages.indexOf('fee') < 0) it.pages = it.pages.map((x) => (x === 'budget' ? 'fee' : x)); });   // 학년회비류는 '학년회비' 페이지로
+    // 학년 개요 표시(켬/끔): 따로 정하지 않은 카드는 학년 예산 페이지에 있으면 켬, 다른 예산 페이지만이면 끔
+    items.forEach((it) => { it.ov = it.ov === '1' ? true : it.ov === '0' ? false : (it.pages.indexOf('overview') >= 0 || it.pages.indexOf('budget') >= 0); it.pages = it.pages.filter((x) => x !== 'overview'); });
     const used = (name) => lines.filter((r) => r.name === name && !r.fee).reduce((a, r) => a + r.amount, 0);
     const added = (name) => lines.filter((r) => r.name === name && r.fee).reduce((a, r) => a + r.amount, 0);   // 학년회비 등 학급을 체크한 줄 = 배정액에 추가
     const colorOf = (it) => it.color || PALETTE[items.indexOf(it) % PALETTE.length];   // 색을 정하지 않은 카드는 전체 순서 기준의 기본 색
     const fmt = (n) => Number(n).toLocaleString();
-    const save = () => autosave(() => GP.writeList('list_budget', items.map((i) => ({ value: i.name, extra: { list_budget_amount: i.amount, list_budget_color: i.color || '', list_budget_pages: i.pages.join(','), list_budget_kind: i.kind || '', list_budget_classes: (i.classes || []).join(','), list_budget_common: i.common === undefined ? '' : i.common } }))));
+    const save = () => autosave(() => GP.writeList('list_budget', items.map((i) => ({ value: i.name, extra: { list_budget_amount: i.amount, list_budget_color: i.color || '', list_budget_pages: i.pages.join(','), list_budget_kind: i.kind || '', list_budget_classes: (i.classes || []).join(','), list_budget_common: i.common === undefined ? '' : i.common, list_budget_bar: i.bar === false ? '0' : '', list_budget_ov: i.ov ? '1' : '0' } }))));
     const saveLayout = () => autosave(() => GP.setCfg('budget_layout', layout));
     const shown = () => {   // 지금 화면에 보이는 카드(그 페이지에서 정한 순서)
       if (bdSel === 'all') return items.slice();
@@ -777,6 +792,7 @@
           '<label class="text-sm font-semibold block">' + (stats ? '총액 <span class="text-red-500">*</span>' : '배정액') + '<input id="bdA" inputmode="numeric" class="' + INP + ' w-full mt-1 text-right" value="' + (it ? fmt(it.amount) : '') + '" placeholder="0"></label>' +
           (stats ? '<label class="text-sm font-semibold block">학년공통사용액 <span class="font-normal text-slate-400">(선택 · 비우면 표에서 학급이 정해지지 않은 금액으로 자동)</span><input id="bdC" inputmode="numeric" class="' + INP + ' w-full mt-1 text-right" value="' + (it && it.common !== '' && it.common !== undefined ? fmt(num(it.common)) : '') + '" placeholder="자동"></label>' +
             '<div class="text-sm font-semibold">학급 <span class="font-normal text-slate-400">(기본: 학년 기초 설정의 학급)</span><div class="flex flex-wrap gap-x-3 gap-y-1 mt-1 font-normal">' + allClasses.map((c) => '<label class="flex items-center gap-1"><input type="checkbox" class="bdK" value="' + esc(c) + '" ' + (selCls.indexOf(c) >= 0 ? 'checked' : '') + '>' + esc(c) + '</label>').join('') + '</div></div>' : '') +
+          (stats ? '' : '<label class="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" id="bdBar" class="w-4 h-4"' + (it && it.bar === false ? '' : ' checked') + '>예산 이름 옆에 사용 비율 막대 표시</label>') +
           '<div class="text-sm font-semibold">표시할 예산 페이지<div class="flex flex-wrap gap-x-4 gap-y-1 mt-1 font-normal">' + PAGES.map((x) => '<label class="flex items-center gap-1.5"><input type="checkbox" class="bdP" value="' + esc(x[0]) + '" ' + (pages.indexOf(x[0]) >= 0 ? 'checked' : '') + '>' + esc(x[1]) + '</label>').join('') + '</div></div>' +
           '<p id="bdE" class="text-sm font-semibold text-red-600 hidden"></p>' +
           '<div class="flex justify-between gap-2 pt-1"><div>' + (it ? '<button id="bdDel" class="px-4 py-2 rounded-lg bg-white border border-red-200 text-red-600 text-sm font-semibold">삭제</button>' : '') + '</div>' +
@@ -794,7 +810,7 @@
           const cls = stats ? [...wrap.querySelectorAll('.bdK')].filter((c) => c.checked).map((c) => c.value) : [];
           const bad2 = bad || (stats && !(amount > 0) ? '총액을 입력하세요.' : stats && !cls.length ? '학급을 하나 이상 고르세요.' : '');
           if (bad2) { err.textContent = bad2; err.classList.remove('hidden'); return; }
-          done(stats ? { name, amount, pages: pg, kind: 'classStats', classes: cls.length === allClasses.length ? [] : cls, common: C && C.value.trim() ? num(C.value.replace(/,/g, '')) : '' } : { name, amount, pages: pg });
+          done(stats ? { name, amount, pages: pg, kind: 'classStats', classes: cls.length === allClasses.length ? [] : cls, common: C && C.value.trim() ? num(C.value.replace(/,/g, '')) : '' } : { name, amount, pages: pg, bar: wrap.querySelector('#bdBar') ? wrap.querySelector('#bdBar').checked : true });
         };
         wrap.querySelector('#bdOk').onclick = ok; wrap.onkeydown = (e) => { if (e.key === 'Enter') ok(); else if (e.key === 'Escape') done(null); };
         wrap.querySelector('#bdN').focus();
@@ -814,7 +830,8 @@
             '<span class="flex shrink-0 gap-1"><label class="cursor-pointer relative" title="배경색">🎨<input type="color" data-color="' + i + '" value="' + colorOf(it) + '" class="absolute inset-0 opacity-0 cursor-pointer w-full h-full"></label><button data-edit="' + i + '" title="수정">✏️</button></span></div>' +
             '<div class="flex justify-between text-xs"><span>배정액</span><b>' + fmt(asg) + '</b></div><div class="flex justify-between text-xs"><span>사용액</span><b>' + fmt(u) + '</b></div>' +
             '<div class="flex justify-between text-sm mt-1 pt-1 border-t border-black/10"><span>잔액</span><b class="' + (bal < 0 ? 'text-red-600' : 'text-blue-700') + '">' + fmt(bal) + '</b></div>' +
-            '<div class="text-[11px] text-slate-500 mt-1 pt-1 border-t border-black/10 leading-tight">' + (it.kind === 'classStats' ? '<b class="text-indigo-600">반별 사용액 통계</b> · ' : '') + '표시: ' + esc(where) + '</div></div>';
+            '<label class="bd-ov flex items-center justify-between gap-2 text-[11px] font-semibold text-slate-600 mt-1 pt-1 border-t border-black/10 cursor-pointer" title="학년 개요 페이지의 학년 예산에 이 카드를 보일지 정합니다">학년 개요에 표시<input type="checkbox" class="gp-sw" data-ovt="' + i + '"' + (it.ov ? ' checked' : '') + '></label>' +
+            '<div class="text-[11px] text-slate-500 mt-1 pt-1 border-t border-black/10 leading-tight">' + (it.kind === 'classStats' ? '<b class="text-indigo-600">반별 사용액 통계</b> · ' : '') + '표시: ' + esc(where) + (it.kind !== 'classStats' && it.bar === false ? ' · 막대 숨김' : '') + '</div></div>';
         }).join('') + '<button id="bdAdd" class="border-2 border-dashed border-slate-300 rounded-xl text-3xl font-bold text-slate-400 hover:bg-indigo-50 hover:text-indigo-600 min-h-[110px]" title="예산 추가">+</button><button id="bdAddStats" class="border-2 border-dashed border-indigo-200 rounded-xl text-sm font-bold text-indigo-400 hover:bg-indigo-50 hover:text-indigo-600 min-h-[110px] px-2" title="반별 사용액 통계 추가">+ 반별 사용액<br>통계</button></div>' +
         (list.length ? '' : '<p class="text-sm text-slate-400">이 페이지에 표시되는 예산 카드가 없습니다. + 로 추가하거나, 전체 보기에서 카드의 ✏️ 로 표시할 페이지를 고르세요.</p>') + '</div>';
       view.querySelectorAll('[data-bp]').forEach((b) => b.onclick = () => { bdSel = b.dataset.bp; draw(); });
@@ -822,7 +839,7 @@
       box.querySelectorAll('[data-edit]').forEach((b) => b.onclick = async () => {
         const it = list[+b.dataset.edit], r = await editDialog(it); if (!r) return;
         if (r.del) { items.splice(items.indexOf(it), 1); Object.keys(layout).forEach((k) => { if (Array.isArray(layout[k])) layout[k] = layout[k].filter((n) => n !== it.name); }); await save(); await saveLayout(); return draw(); }
-        const old = it.name; it.name = r.name; it.amount = r.amount; it.pages = r.pages; if (r.kind) { it.kind = r.kind; it.classes = r.classes; it.common = r.common; }
+        const old = it.name; it.name = r.name; it.amount = r.amount; it.pages = r.pages; if (r.bar !== undefined) it.bar = r.bar; if (r.kind) { it.kind = r.kind; it.classes = r.classes; it.common = r.common; }
         if (old !== r.name) Object.keys(layout).forEach((k) => { if (Array.isArray(layout[k])) layout[k] = layout[k].map((n) => (n === old ? r.name : n)); });
         await save(); if (old !== r.name) await saveLayout();
         if (old !== r.name) {   // 예산 표에 이미 입력한 내역도 새 이름으로 맞춤
@@ -831,9 +848,10 @@
         }
         draw();
       });
+      box.querySelectorAll('input[data-ovt]').forEach((c) => { c.onchange = () => { list[+c.dataset.ovt].ov = c.checked; save(); }; });
       box.querySelectorAll('input[data-color]').forEach((inp) => { inp.onchange = () => { list[+inp.dataset.color].color = inp.value; save(); draw(); }; });
-      $('bdAdd').onclick = async () => { const r = await editDialog(null); if (!r || r.del) return; const it = { name: r.name, amount: r.amount, color: '', pages: r.pages }; items.push(it); await save(); draw(); };
-      $('bdAddStats').onclick = async () => { const r = await editDialog(null, true); if (!r || r.del) return; items.push({ name: r.name, amount: r.amount, color: '', pages: r.pages, kind: 'classStats', classes: r.classes, common: r.common }); await save(); draw(); };
+      $('bdAdd').onclick = async () => { const r = await editDialog(null); if (!r || r.del) return; const it = { name: r.name, amount: r.amount, color: '', pages: r.pages, bar: r.bar, ov: r.pages.indexOf('budget') >= 0 }; items.push(it); await save(); draw(); };
+      $('bdAddStats').onclick = async () => { const r = await editDialog(null, true); if (!r || r.del) return; items.push({ name: r.name, amount: r.amount, color: '', pages: r.pages, kind: 'classStats', classes: r.classes, common: r.common, ov: r.pages.indexOf('budget') >= 0 }); await save(); draw(); };
       // 끌어서 순서 바꾸기 (마우스·터치 모두: 카드 왼쪽 위 ⠿ 를 잡고 끕니다)
       if (!box._dnd) { box._dnd = true; DnD.bind(box, { handle: '.bdgrip', item: '.bdc', drop: '.bdc', axis: 'x', onDrop: (el, tgt, after) => {
         const from = +el.dataset.i, to = +tgt.dataset.i; let dest = to + (after ? 1 : 0); const cur = shown(); const order = cur.slice(); const [m] = order.splice(from, 1); if (from < dest) dest--; order.splice(dest, 0, m);
@@ -872,8 +890,8 @@
       '<label class="text-sm font-semibold">새 관리자 비밀번호<span class="block text-xs font-normal text-slate-400">이 관리자 페이지 접근용</span><input id="pwAdmin" type="password" autocomplete="new-password" class="' + INP + ' w-full mt-1"></label></div>' +
       '<div class="text-right"><button id="savePw" class="' + BTN_P + '">비밀번호 변경</button></div></div>' +
       '<div id="iconCard"></div>' +
-      '<div class="' + CARD + ' border-red-200"><h2 class="font-bold text-lg">데이터 삭제 및 다운로드</h2><p class="text-sm text-slate-500">선택한 학년도(2월 1일~다음 해 2월 말일)의 데이터 중 항목을 팝업에서 골라 <b>내려받거나</b>(엑셀, 이미지·파일이 있으면 zip) <b>지웁니다</b>. 지우기 전에 먼저 내려받아 보관해 두면 안전합니다.<br>학년도를 바꾸면 명렬표·기초시간표·예산·강좌·이미지·교실배치도·내선번호는 새 학년도에서 빈 화면으로 보이고, 이전 데이터는 여기서 삭제하기 전까지 남아 있습니다.<br><b>삭제되지 않음:</b> 쇼핑몰 ID, 바로가기, 비밀번호, 학급·과목·교시·공간 목록</p>' +
-      '<div class="flex gap-2 items-center"><select id="delYear" class="' + INP + '">' + years.map((y) => '<option value="' + y + '">' + y + '학년도</option>').join('') + '</select><button id="delBtn" class="' + BTN_P + '">삭제·다운로드할 항목 고르기</button></div></div>' +
+      '<div class="' + CARD + '" style="border-color:#fecaca;border-left:4px solid #ef4444"><h2 class="font-bold text-lg flex items-center gap-2" style="color:#dc2626"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>데이터 삭제 및 다운로드</h2><p class="text-sm text-slate-500">선택한 학년도(2월 1일~다음 해 2월 말일)의 데이터 중 항목을 팝업에서 골라 <b>내려받거나</b>(엑셀, 이미지·파일이 있으면 zip) <b style="color:#dc2626">지웁니다</b>. <span style="color:#dc2626">지운 데이터는 되돌릴 수 없으니, 지우기 전에 먼저 내려받아 보관해 두세요.</span><br>학년도를 바꾸면 명렬표·기초시간표·예산·강좌·이미지·교실배치도·내선번호는 새 학년도에서 빈 화면으로 보이고, 이전 데이터는 여기서 삭제하기 전까지 남아 있습니다.<br>쇼핑몰 ID, 바로가기, 특별실 비밀번호, 학급·과목·교시·공간 목록은 팝업 맨 위에 따로 있으며 <b>직접 체크했을 때만</b> 지워집니다. 페이지 접근·관리자 비밀번호는 지우지 않고 위의 [비밀번호 변경]으로 바꿉니다.</p>' +
+      '<div class="flex gap-2 items-center"><select id="delYear" class="' + INP + '">' + years.map((y) => '<option value="' + y + '">' + y + '학년도</option>').join('') + '</select><button id="delBtn" class="' + BTN + ' text-white" style="background:#dc2626">삭제·다운로드할 항목 고르기</button></div></div>' +
       '<div class="' + CARD + '"><h2 class="font-bold text-lg">임시 저장 데이터 새로고침</h2><p class="text-sm text-slate-500">속도와 사용량을 줄이려고 기기에 저장해 둔 데이터는 앱에서 저장할 때마다 자동으로 갱신됩니다. 파이어베이스 콘솔에서 데이터를 직접 고쳤다면 이 버튼으로 모든 기기가 새로 받게 하세요.</p><button id="resetCache" class="' + BTN_G + '">모든 기기 데이터 새로고침</button></div></div>' +
       '<style>@keyframes gpSpin{to{transform:rotate(360deg)}}.gp-spin{width:44px;height:44px;border-radius:50%;border:4px solid #fee2e2;border-top-color:#dc2626;animation:gpSpin .8s linear infinite}.gp-bar{height:8px;border-radius:999px;background:#fee2e2;overflow:hidden}.gp-bar>i{display:block;height:100%;width:0;background:#dc2626;border-radius:999px;transition:width .3s}</style>' +
       '<div id="dm" class="fixed inset-0 bg-black/40 hidden items-center justify-center p-4 z-50"><div class="bg-white rounded-2xl p-5 w-full max-w-md space-y-3 max-h-[92vh] overflow-y-auto" style="position:relative">' +
@@ -882,7 +900,8 @@
       '<p class="text-sm text-slate-600"><b id="dmY"></b> 데이터 중 내려받거나 지울 항목을 체크하세요.</p>' +
       '<div class="flex gap-2 text-xs"><button id="dmAll" type="button" class="' + BTN_G + ' !py-1">전체 선택</button><button id="dmNone" type="button" class="' + BTN_G + ' !py-1">전체 해제</button></div>' +
       '<div id="dmList" class="space-y-1 border rounded-lg p-2 max-h-72 overflow-y-auto text-sm"><p class="text-slate-400 p-2">확인 중...</p></div>' +
-      '<div class="flex flex-wrap items-center justify-between gap-2"><span class="text-xs text-slate-500">데이터는 엑셀(항목마다 시트), 이미지·파일은 함께 zip 으로 받습니다.</span><button id="dmDl" type="button" disabled class="' + BTN_P + ' disabled:opacity-40">⬇ 선택한 항목 다운로드</button></div>' +
+      '<div class="flex flex-wrap items-center justify-between gap-2"><span class="text-xs text-slate-500">업로드 양식이 있는 항목은 그 양식 모양으로 받습니다. 학습준비물은 원본·제출용·수령확인용 시트가 모두 들어갑니다. 이미지·파일은 엑셀과 함께 zip 으로 받습니다(구글 스프레드시트에는 표만).</span>' +
+      '<div class="flex flex-wrap gap-2"><button id="dmGs" type="button" disabled class="gpi-btn gpi-lg" data-gpi="sheets" data-tip="구글 스프레드시트로 내보내기" data-tip-pos="up"></button><button id="dmDl" type="button" disabled class="gpi-btn gpi-lg" data-gpi="excel" data-tip="엑셀로 내보내기" data-tip-pos="up"></button></div></div>' +
       '<div class="border-t pt-3 space-y-2"><p class="text-sm text-slate-600"><b class="text-red-700">지우기:</b> 계속하려면 아래에 <b>과거 데이터 삭제</b> 를 입력하세요. <b>삭제하면 복구할 수 없습니다.</b></p><input id="dmIn" class="' + INP + ' w-full" placeholder="과거 데이터 삭제"></div>' +
       '<div class="flex justify-end gap-2"><button id="dmNo" class="' + BTN_G + '">닫기</button><button id="dmYes" disabled class="' + BTN + ' bg-red-600 text-white disabled:opacity-40">선택한 항목 삭제</button></div></div></div>';
     $('savePw').onclick = () => guard(async () => {
@@ -896,22 +915,26 @@
     $('resetCache').onclick = () => guard(() => GP.resetCaches(), '모든 기기가 다음에 열 때 데이터를 새로 받습니다.');
     const modal = $('dm'); const show = (v) => { modal.classList.toggle('hidden', !v); modal.classList.toggle('flex', v); };
     const picked = () => [...modal.querySelectorAll('[data-dk]:checked')].map((c) => c.dataset.dk);
-    const refresh = () => { $('dmYes').disabled = $('dmIn').value.trim() !== '과거 데이터 삭제' || !picked().length; $('dmDl').disabled = !picked().length; };
+    const NO_DL = ['cfg', 'groups'];   // 담임·전담교사, 공간 개방 설정 · 강좌별 시간표 범주는 내려받지 않음
+    const refresh = () => { const p = picked(); $('dmYes').disabled = $('dmIn').value.trim() !== '과거 데이터 삭제' || !p.length; $('dmDl').disabled = $('dmGs').disabled = !p.some((k) => NO_DL.indexOf(k) < 0); };
     $('delBtn').onclick = async () => {
-      const y = parseInt($('delYear').value, 10); $('dmY').textContent = y + '학년도'; $('dmIn').value = ''; $('dmYes').disabled = true; $('dmDl').disabled = true; $('dmList').innerHTML = '<p class="text-slate-400 p-2">확인 중...</p>'; show(true);
+      const y = parseInt($('delYear').value, 10); $('dmY').textContent = y + '학년도'; $('dmIn').value = ''; $('dmYes').disabled = true; $('dmDl').disabled = true; $('dmGs').disabled = true; $('dmList').innerHTML = '<p class="text-slate-400 p-2">확인 중...</p>'; show(true);
       const slow = setTimeout(() => { const l = $('dmList'); if (l && /확인 중/.test(l.textContent)) l.innerHTML = '<p class="text-slate-400 p-2">확인 중... 데이터가 많으면 조금 걸립니다(최대 20초쯤).</p>'; }, 4000);
       try {
         const items = await APP.previewDelete(y); clearTimeout(slow);
         if ($('dmY').textContent !== y + '학년도') return;   // 그 사이 다른 학년도를 다시 연 경우
-        $('dmList').innerHTML = items.map((it) => { const unk = it.count < 0;
-          return '<label class="flex items-center gap-2 px-2 py-1 rounded hover:bg-slate-50 ' + (it.count > 0 ? '' : 'text-slate-400') + '"' + (unk ? ' title="시간 안에 개수를 확인하지 못해 이번에는 지울 수 없습니다. 잠시 뒤 다시 열어 보세요."' : '') + '><input type="checkbox" data-dk="' + it.key + '" ' + (it.count > 0 ? 'checked' : 'disabled') + ' class="w-4 h-4"><span class="flex-1">' + esc(it.label) + '</span><span class="text-xs">' + (unk ? '확인 못 함' : it.count + '건') + '</span></label>'; }).join('');
+        const row = (it) => { const unk = it.count < 0;
+          return '<label class="flex items-center gap-2 px-2 py-1 rounded hover:bg-slate-50 ' + (it.count > 0 ? '' : 'text-slate-400') + '"' + (unk ? ' title="시간 안에 개수를 확인하지 못해 이번에는 지울 수 없습니다. 잠시 뒤 다시 열어 보세요."' : '') + '><input type="checkbox" data-dk="' + it.key + '"' + (it.persist ? ' data-persist="1"' : '') + ' ' + (it.count > 0 ? (it.persist ? '' : 'checked') : 'disabled') + ' class="w-4 h-4"><span class="flex-1">' + esc(it.label) + (it.key === 'cfg' || it.key === 'groups' ? ' <span class="text-xs text-slate-400">(삭제만, 다운로드 안 함)</span>' : '') + '</span><span class="text-xs">' + (unk ? '확인 못 함' : it.count + '건') + '</span></label>'; };
+        const per = items.filter((it) => it.persist), yr = items.filter((it) => !it.persist);
+        $('dmList').innerHTML = (per.length ? '<div class="rounded-lg mb-2 p-1" style="background:#fef2f2;border:1px solid #fecaca"><div class="text-xs font-bold px-2 pt-1 pb-0.5" style="color:#b91c1c">학년도와 상관없이 계속 쓰는 자료 · 필요할 때만 체크</div>' + per.map(row).join('') + '</div>' : '') +
+          '<div class="text-xs font-bold text-slate-500 px-2 pt-1">' + esc(y + '학년도') + ' 데이터</div>' + yr.map(row).join('');
         modal.querySelectorAll('[data-dk]').forEach((c) => c.onchange = refresh); refresh();
       } catch (e) { clearTimeout(slow); console.error(e); $('dmList').innerHTML = '<p class="text-red-600 p-2">확인하지 못했습니다: ' + esc(String(e.message || e)) + '</p>'; }
     };
-    $('dmAll').onclick = () => { modal.querySelectorAll('[data-dk]:not(:disabled)').forEach((c) => { c.checked = true; }); refresh(); };
+    $('dmAll').onclick = () => { modal.querySelectorAll('[data-dk]:not(:disabled):not([data-persist])').forEach((c) => { c.checked = true; }); refresh(); };
     $('dmNone').onclick = () => { modal.querySelectorAll('[data-dk]').forEach((c) => { c.checked = false; }); refresh(); };
     $('dmNo').onclick = () => { if (!deleting) show(false); }; $('dmIn').oninput = refresh;
-    const busy = (on, t, f, mode) => { const b = $('dmBusy'); if (!b) return; const pn = b.parentElement; if (on && pn.style.overflow !== 'hidden') { pn.scrollTop = 0; pn.style.overflow = 'hidden'; } else if (!on) pn.style.overflow = ''; b.style.display = on ? 'flex' : 'none'; const dl = mode === 'dl'; b.querySelector('.gp-spin').style.borderColor = dl ? '#e0e7ff' : ''; b.querySelector('.gp-spin').style.borderTopColor = dl ? '#4f46e5' : ''; $('dmBusyBar').style.background = dl ? '#4f46e5' : ''; b.querySelector('.gp-bar').style.background = dl ? '#e0e7ff' : ''; if (t) $('dmBusyT').textContent = t; if (f !== undefined) $('dmBusyBar').style.width = Math.round(f * 100) + '%'; };
+    const busy = (on, t, f, mode) => { const b = $('dmBusy'); if (!b) return; const pn = b.parentElement; if (on && pn.style.overflow !== 'hidden') { pn.scrollTop = 0; pn.style.overflow = 'hidden'; } else if (!on) pn.style.overflow = ''; b.style.display = on ? 'flex' : 'none'; const dl = mode === 'dl'; b.querySelector('.gp-spin').style.borderColor = dl ? '#dfe8fd' : ''; b.querySelector('.gp-spin').style.borderTopColor = dl ? '#4f78f2' : ''; $('dmBusyBar').style.background = dl ? '#4f78f2' : ''; b.querySelector('.gp-bar').style.background = dl ? '#dfe8fd' : ''; if (t) $('dmBusyT').textContent = t; if (f !== undefined) $('dmBusyBar').style.width = Math.round(f * 100) + '%'; };
     let deleting = false;
     $('dmYes').onclick = () => guard(async () => {
       const keys = picked(); if (!keys.length || deleting) return;
@@ -926,10 +949,25 @@
       const keys = picked(); if (!keys.length || deleting) return;
       deleting = true; $('dmYes').disabled = true; $('dmDl').disabled = true; $('dmNo').disabled = true; busy(true, '내려받을 데이터를 모으는 중...', 0, 'dl');
       try {
-        const r = await APP.exportYear(parseInt($('delYear').value, 10), keys, (t, f) => busy(true, t, f, 'dl'));
+        const r = await APP.exportYear(parseInt($('delYear').value, 10), keys, (t, f) => busy(true, t, f, 'dl'), { subSheets: () => spSheets(true) });
         const a = document.createElement('a'); a.href = URL.createObjectURL(r.blob); a.download = r.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
         busy(true, '다운로드를 마쳤습니다.', 1, 'dl'); await new Promise((res) => setTimeout(res, 400));
         toast(r.name + ' 파일을 내려받았습니다.' + (r.missed && r.missed.length ? ' (받지 못한 파일: ' + r.missed.join(', ') + ')' : ''), !!(r.missed && r.missed.length));
+      } finally { deleting = false; busy(false); $('dmNo').disabled = false; refresh(); }
+    });
+    $('dmGs').onclick = () => guard(async () => {
+      const keys = picked(); if (!keys.length || deleting) return;
+      if (!window.GSheet) throw new Error('구글 스프레드시트 도구를 불러오지 못했습니다.');
+      deleting = true; $('dmYes').disabled = true; $('dmDl').disabled = true; $('dmGs').disabled = true; $('dmNo').disabled = true; busy(true, '보낼 표를 모으는 중...', 0, 'dl');
+      try {
+        const y = parseInt($('delYear').value, 10);
+        const r = await APP.exportYear(y, keys, (t, f) => busy(true, t, f * 0.6, 'dl'), { subSheets: () => spSheets(true), sheetsOnly: true });
+        const out = await GSheet.create(y + '학년도 데이터', r.sheets, (t) => busy(true, t, 0.8, 'dl'));
+        busy(true, '스프레드시트를 만들었습니다.', 1, 'dl'); await new Promise((res) => setTimeout(res, 400));
+        try { window.open(out.url, '_blank', 'noopener'); } catch (e) { /* 팝업 막힘 */ }
+        toast('구글 스프레드시트를 만들었습니다(내 구글 드라이브).' + (r.fileItems ? ' 이미지·파일 ' + r.fileItems + '개는 엑셀 다운로드로 받아 주세요.' : ''));
+        const l = document.getElementById('dmGsLink'); if (l) l.remove();
+        $('dmGs').insertAdjacentHTML('afterend', '<a id="dmGsLink" href="' + esc(out.url) + '" target="_blank" rel="noopener" class="text-sm font-semibold text-indigo-600 underline self-center">스프레드시트 열기</a>');
       } finally { deleting = false; busy(false); $('dmNo').disabled = false; refresh(); }
     });
     window.addEventListener('beforeunload', (e) => { if (deleting) { e.preventDefault(); e.returnValue = ''; } });
