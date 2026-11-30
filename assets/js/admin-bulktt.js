@@ -123,23 +123,23 @@
   // 한 칸(체육 공간 또는 강좌 일정)을 el 안에 그림. 관리자 > 시간표 설정 > 시간표 일괄 업로드 에서 씀
   const INFO = {
     gym: { title: '체육 공간 시간표', cols: GYM_COLS, file: '체육공간_시간표_업로드_양식', sheet: '체육 공간 시간표', fn: uploadGym,
-      desc: '한 줄에 한 칸: 날짜 · 반 · 교시 · 공간이름. 특별실 시간표의 체육 공간에 들어가고 월간 시간표·반별 일정 조회에도 나옵니다. 같은 날짜·교시·공간에 이미 반이 있으면 새 내용으로 바뀝니다. 반은 "1반, 2반"처럼 여러 개 적을 수 있습니다.' },
+      desc: '한 줄에 한 칸: 날짜 · 반 · 교시 · 공간이름. 특별실 시간표의 체육 공간에 들어가고 월간 시간표·반별 일정에도 나옵니다. 같은 날짜·교시·공간에 이미 반이 있으면 새 내용으로 바뀝니다. 반은 "1반, 2반"처럼 여러 개 적을 수 있습니다.' },
     add: { title: '강좌 일정', cols: ADD_COLS, file: '강좌일정_업로드_양식', sheet: '강좌 일정', fn: uploadAdd,
-      desc: '한 줄에 강좌 하나: 날짜 · 학급 · 교시 · 강좌명. 학급·교시는 쉼표로 여러 개(예: 6반, 7반 / 1교시, 3교시 → 모든 조합). 강좌별 시간표 조회, 홈·개요의 학년 강사 일정, 월간 시간표, 반별 일정 조회에 나옵니다. 이미 있는 일정과 같으면 건너뜁니다.' }
+      desc: '한 줄에 강좌 하나: 날짜 · 학급 · 교시 · 강좌명. 학급·교시는 쉼표로 여러 개(예: 6반, 7반 / 1교시, 3교시 → 모든 조합). 강좌별 시간표 조회, 홈·개요의 학년 강사 일정, 월간 시간표, 반별 일정에 나옵니다. 이미 있는 일정과 같으면 건너뜁니다.' }
   };
   function renderBox(el, side, h) {
     const { toast, BTN_G } = h, o = INFO[side];
     el.innerHTML = '<h3 class="font-semibold">' + o.title + '</h3><p class="text-sm text-slate-500">' + o.desc + '</p>' +
       '<p class="text-xs text-slate-400">날짜는 <b>2026년 05월 11일 (월)</b> 형식(2026-05-11도 됨). 휴일·주말·학년도 밖 날짜와 없는 반·교시' + (side === 'gym' ? '·공간' : '') + '이 적힌 줄은 건너뛰고 이유를 알려 줍니다.</p>' +
-      '<div class="flex flex-wrap gap-2"><button data-bt="tpl" class="' + BTN_G + '">양식 다운로드 (.xlsx)</button><button data-bt="up" class="' + BTN_G + '">엑셀·CSV 업로드</button></div>' +
+      '<div class="flex flex-wrap gap-1"><button data-bt="up" type="button" data-gpi="upload" data-tip="데이터 업로드"></button><button data-bt="tpl" type="button" data-gpi="template" data-tip="업로드 양식 다운"></button></div>' +
       '<div data-bt="res" class="text-xs leading-relaxed bg-white border rounded p-2"' + (last[side] ? '' : ' style="display:none"') + '>' + last[side] + '</div>';
     const q = (k) => el.querySelector('[data-bt="' + k + '"]');
     q('tpl').onclick = () => { window.BulkUpload.template({ file: o.file, sheet: o.sheet, cols: o.cols }); toast('양식을 내려받았습니다.'); };
     q('up').onclick = async () => {
-      const b = q('up'); b.disabled = true; const t = b.textContent; b.textContent = '올리는 중...';
+      const b = q('up'); b.disabled = true; b.classList.add('gpi-busy');
       try { const ok = await o.fn(toast); if (ok) { const r = q('res'); r.innerHTML = last[side]; r.style.display = ''; } }
       catch (e) { console.warn(e); toast('업로드하지 못했습니다: ' + (e && e.message ? e.message : e), true); }
-      finally { b.disabled = false; b.textContent = t; }
+      finally { b.disabled = false; b.classList.remove('gpi-busy'); }
     };
   }
   window.GPBulkTT = { renderBox };
