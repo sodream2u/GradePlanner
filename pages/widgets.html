@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>바탕화면 위젯</title>
-  <link rel="stylesheet" href="../assets/css/tw-base.css?v=20261223j">
+  <link rel="stylesheet" href="../assets/css/tw-base.css?v=20261223k">
   <style>
     body { font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif; background: #f8fafc; color: #1e293b; margin: 0; }
     .wrap { max-width: 860px; margin: 0 auto; padding: 14px 16px 40px; }
@@ -164,6 +164,7 @@
     </ol>
     <div id="savedBox" style="display:none">
       <h3 style="margin-top:12px">정해 둔 위젯</h3>
+      <p class="note" id="lenWarn" style="display:none;color:#b91c1c;font-weight:700"></p>
       <table class="saved"><thead><tr><th>페이지</th><th>크기</th><th>위치</th><th></th></tr></thead><tbody id="savedList"></tbody></table>
     </div>
     <details class="adv">
@@ -322,15 +323,22 @@
   function cmdFor(page, br, w, h, x, y) {
     var has = function (v) { return v !== null && v !== undefined && v !== ''; };
     // 사이트가 열릴 때 스스로 이 크기·위치로 옮겨 가도록 주소에 담음(?gpw=x,y,w,h) — 브라우저가 크기 옵션을 무시해도 적용됨
-    var url = site + 'index.html' + (w && h ? '?gpw=' + (has(x) && has(y) ? x + ',' + y : '_,_') + ',' + w + ',' + h : '') + '#/' + page;
+    // 윈도우 바로 가기 '대상' 칸은 259자까지만 들어가서(넘치면 뒤가 잘려 404) 최대한 짧게 만듦
+    var url = site + (w && h ? '?gpw=' + (has(x) && has(y) ? x + ',' + y : '_,_') + ',' + w + ',' + h : '') + '#/' + page;
     if (!APPT) return '(⓪에서 설치한 앱의 바로 가기 정보를 먼저 넣어 주세요)';
-    return '"' + APPT.exe + '"' + (APPT.profile ? ' --profile-directory=' + APPT.profile : '') + ' --app-id=' + APPT.id + ' --app-launch-url-for-shortcuts-menu-item="' + url + '"';
+    var tail = ' --app-id=' + APPT.id + ' --app-launch-url-for-shortcuts-menu-item="' + url + '"';
+    var t = '"' + APPT.exe + '"' + (APPT.profile ? ' --profile-directory=' + APPT.profile : '') + tail;
+    if (t.length > 259 && /^"?Default"?$/.test(APPT.profile)) t = '"' + APPT.exe + '"' + tail;   // 기본 프로필이면 생략 가능
+    return t;
   }
   function labelOfPage(pg) { for (var i = 0; i < PAGES.length; i++) if (PAGES[i][1] === pg) return PAGES[i][0]; return pg; }
   var SKEY = 'gp_widget_shortcuts', saved = [];
   try { saved = JSON.parse(localStorage.getItem(SKEY) || '[]') || []; } catch (e) { saved = []; }
   function renderSaved() {
     $('savedBox').style.display = saved.length ? 'block' : 'none';
+    var longest = saved.reduce(function (m, it) { return Math.max(m, cmdFor(it.page, '', it.w, it.h, it.x, it.y).length); }, 0);
+    $('lenWarn').style.display = APPT && longest > 259 ? 'block' : 'none';
+    $('lenWarn').textContent = '바로 가기 글이 ' + longest + '자라서 윈도우 대상 칸(259자)에 다 들어가지 않아요. 사이트 주소가 너무 길어요. 관리자에게 알려 주세요.';
     var tb = $('savedList'); tb.innerHTML = '';
     saved.forEach(function (it, i) {
       var tr = document.createElement('tr');
