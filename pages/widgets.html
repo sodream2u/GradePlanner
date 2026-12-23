@@ -4,139 +4,94 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>바탕화면 위젯</title>
-  <link rel="stylesheet" href="../assets/css/tw-base.css?v=20261223a">
-  <script src="../assets/js/widgets.js?v=20261223a"></script>
+  <link rel="stylesheet" href="../assets/css/tw-base.css?v=20261223b">
   <style>
     body { font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif; background: #f8fafc; color: #1e293b; margin: 0; }
     .wrap { max-width: 860px; margin: 0 auto; padding: 14px 16px 40px; }
     h1 { font-size: 1.5rem; font-weight: 800; margin: 4px 0 6px; }
-    h2 { font-size: 1.1rem; font-weight: 800; margin: 0 0 10px; }
-    .lead { color: #475569; font-size: .9rem; line-height: 1.6; margin: 0 0 16px; }
-    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 16px; box-shadow: 0 1px 3px rgba(15,23,42,.05); margin-bottom: 16px; }
-    .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
-    .btn { border: 1px solid #cbd5e1; background: #fff; color: #334155; font: inherit; font-size: .875rem; font-weight: 700; padding: 7px 14px; border-radius: 10px; cursor: pointer; }
+    h2 { font-size: 1.1rem; font-weight: 800; margin: 0 0 10px; display: flex; align-items: center; gap: 8px; }
+    h2 .n { display: inline-flex; width: 24px; height: 24px; border-radius: 999px; background: #4f78f2; color: #fff; font-size: .8rem; align-items: center; justify-content: center; }
+    .lead { color: #475569; font-size: .9rem; line-height: 1.7; margin: 0 0 16px; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 16px 18px; box-shadow: 0 1px 3px rgba(15,23,42,.05); margin-bottom: 16px; }
+    .btn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid #cbd5e1; background: #fff; color: #334155; font: inherit; font-size: .9rem; font-weight: 700; padding: 8px 16px; border-radius: 10px; cursor: pointer; text-decoration: none; }
     .btn:hover { background: #f1f5f9; }
     .btn.pri { background: #4f78f2; border-color: #4f78f2; color: #fff; }
     .btn.pri:hover { background: #3a62dc; }
-    .btn.sm { padding: 5px 10px; font-size: .8125rem; }
-    .btn.del { color: #dc2626; border-color: #fecaca; }
-    .btn.del:hover { background: #fef2f2; }
-    .w-item { display: grid; grid-template-columns: 1.6fr .8fr .8fr .8fr 1fr auto; gap: 8px; align-items: end; padding: 12px 0; border-top: 1px solid #f1f5f9; }
-    .w-item:first-child { border-top: 0; }
-    .w-item label { display: block; font-size: .72rem; font-weight: 700; color: #64748b; margin-bottom: 3px; }
-    .w-item select, .w-item input { width: 100%; box-sizing: border-box; border: 1px solid #cbd5e1; border-radius: 8px; padding: 6px 8px; font: inherit; font-size: .875rem; background: #fff; }
-    .w-item .acts { display: flex; gap: 6px; }
-    .w-item .pos { grid-column: 1 / -1; font-size: .75rem; color: #94a3b8; margin-top: -2px; }
-    @media (max-width: 720px) { .w-item { grid-template-columns: 1fr 1fr 1fr; } .w-item .acts { grid-column: 1 / -1; } }
-    .empty { color: #94a3b8; font-size: .9rem; padding: 18px 0; text-align: center; }
-    .msg { display: none; border-radius: 10px; padding: 10px 12px; font-size: .875rem; line-height: 1.6; margin-bottom: 12px; }
-    .msg.ok { display: block; background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
-    .msg.warn { display: block; background: #fffbeb; color: #92400e; border: 1px solid #fde68a; }
-    ol { list-style: decimal; margin: 0; padding-left: 1.3em; line-height: 1.8; font-size: .9rem; color: #334155; }
-    ol li { margin-bottom: 4px; }
-    code, .kbd { background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 6px; padding: 1px 6px; font-size: .85em; font-family: inherit; font-weight: 700; }
-    .url { display: flex; gap: 6px; margin: 6px 0 2px; }
-    .url input { flex: 1; min-width: 0; border: 1px solid #cbd5e1; border-radius: 8px; padding: 6px 8px; font: inherit; font-size: .8125rem; background: #f8fafc; color: #334155; }
-    .note { font-size: .8rem; color: #64748b; line-height: 1.6; margin-top: 10px; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    select { border: 1px solid #cbd5e1; border-radius: 10px; padding: 8px 10px; font: inherit; font-size: .9rem; background: #fff; min-width: 200px; }
+    ol, ul { margin: 10px 0 0; padding-left: 1.3em; line-height: 1.8; font-size: .9rem; color: #334155; }
+    ol { list-style: decimal; } ul { list-style: disc; }
+    li { margin-bottom: 3px; }
+    .kbd, code { background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 6px; padding: 1px 6px; font-size: .85em; font-family: inherit; font-weight: 700; }
+    .note { font-size: .8rem; color: #64748b; line-height: 1.7; margin-top: 10px; }
+    .quick { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .quick button { border: 1px solid #e2e8f0; background: #f8fafc; color: #334155; font: inherit; font-size: .8125rem; font-weight: 600; padding: 5px 11px; border-radius: 999px; cursor: pointer; }
+    .quick button:hover { background: #eef3fe; color: #284bb8; border-color: #c7d6fb; }
+    .msg { display: none; margin-top: 10px; border-radius: 10px; padding: 9px 12px; font-size: .85rem; line-height: 1.6; background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
   </style>
 </head>
 <body>
 <div class="wrap">
   <h1>바탕화면 위젯</h1>
-  <p class="lead">사이트의 페이지를 작은 창(위젯)으로 따로 띄워 바탕화면에 놓고 볼 수 있어요. 위젯은 여러 개 만들 수 있고, 창 테두리를 끌어 크기를 바꾸거나 옮기면 그 자리가 저장돼서 다음에 같은 자리에 열려요. 위젯 창 오른쪽 위에 마우스를 올리면 <b>배율(－/＋)·새로고침</b> 단추가 나와요.</p>
+  <p class="lead">사이트의 페이지를 바탕화면의 작은 창(위젯)으로 띄워 두는 <b>윈도우용 프로그램</b>이에요. 위젯은 여러 개 띄울 수 있고, 위젯마다 페이지·크기·배율을 정할 수 있어요. 컴퓨터를 켜면 위젯이 같은 자리에 다시 떠요.</p>
 
   <div class="card">
-    <h2>내 위젯</h2>
-    <div id="msg" class="msg"></div>
-    <div class="bar">
-      <button type="button" class="btn pri" id="addBtn">＋ 위젯 추가하기</button>
-      <button type="button" class="btn" id="openAllBtn">모든 위젯 열기</button>
-    </div>
-    <div id="list"></div>
-    <p class="note">위젯 설정은 <b>이 컴퓨터의 이 브라우저</b>에 저장돼요. 다른 컴퓨터나 다른 브라우저에서는 따로 만들어야 해요.</p>
+    <h2><span class="n">1</span>위젯 프로그램 설치하기 <small style="font-weight:600;color:#94a3b8;font-size:.8rem">(컴퓨터마다 한 번)</small></h2>
+    <div class="row"><a class="btn pri" id="dl" href="../download/GradeWidgets.exe?v=20261223b" download="GradeWidgets.exe">⬇ 위젯 프로그램 받기 (윈도우용)</a></div>
+    <ol>
+      <li>받은 <code>GradeWidgets.exe</code>를 실행해요. 브라우저가 "흔히 다운로드되는 파일이 아니에요"라고 하면 <b>…</b> 또는 <b>⋯</b> 메뉴에서 <b>유지</b>를 눌러요.</li>
+      <li>"Windows의 PC 보호" 파란 창이 뜨면 <b>추가 정보</b> → <b>실행</b>을 눌러요. (회사 인증서가 없는 프로그램이라 처음 한 번 뜨는 안내예요)</li>
+      <li>"설치할까요?"에서 <b>확인</b>을 누르면 끝이에요. 관리자 권한은 필요 없어요.</li>
+      <li>화면 오른쪽 아래 알림 영역(시계 옆, 안 보이면 <b>^</b> 단추 안)에 위젯 아이콘이 생겨요.</li>
+    </ol>
   </div>
 
   <div class="card">
-    <h2>컴퓨터를 켤 때 위젯 자동으로 띄우기</h2>
-    <ol>
-      <li><b>팝업 허용하기</b> — 위의 <b>모든 위젯 열기</b>를 눌러 보세요. 주소창 오른쪽에 팝업 차단 표시가 뜨면 눌러서 <b>"항상 팝업 및 리디렉션 허용"</b>을 고르고 완료를 눌러요. (위젯이 2개 이상이면 꼭 필요해요)</li>
-      <li>키보드에서 <span class="kbd">Windows 키</span> + <span class="kbd">R</span>을 누르고 <code>shell:startup</code>을 입력한 뒤 확인을 눌러요. <b>시작프로그램</b> 폴더가 열려요.</li>
-      <li>그 폴더의 빈 곳에서 마우스 오른쪽 단추 → <b>새로 만들기</b> → <b>바로 가기</b>를 눌러요.</li>
-      <li>"항목 위치 입력" 칸에 아래 주소를 붙여 넣고 <b>다음</b>을 눌러요.
-        <div class="url"><input id="startUrl" readonly><button type="button" class="btn sm" id="copyBtn">주소 복사</button></div>
-      </li>
-      <li>이름을 <b>학년 위젯</b>처럼 적고 <b>마침</b>을 눌러요.</li>
-      <li>이제 컴퓨터를 켜면 브라우저가 열리면서 저장해 둔 위젯들이 같은 자리에 떠요. 바로 확인하려면 만든 바로 가기를 두 번 눌러 보세요.</li>
-    </ol>
-    <p class="note">• 이 바로 가기는 컴퓨터의 <b>기본 브라우저</b>로 열려요. 위젯은 <b>지금 이 페이지를 연 브라우저</b>에 저장되므로, 기본 브라우저(예: 크롬 또는 엣지)에서 위젯을 만들어 주세요.<br>
-      • 위젯을 연 뒤 시작용 창은 저절로 닫혀요. 닫히지 않으면 그냥 닫아도 돼요.<br>
-      • 그만 쓰려면 시작프로그램 폴더에서 그 바로 가기를 지우면 돼요.</p>
+    <h2><span class="n">2</span>위젯 추가하기</h2>
+    <div class="row">
+      <select id="page"></select>
+      <button type="button" class="btn pri" id="addBtn">＋ 위젯 추가하기</button>
+    </div>
+    <div class="quick" id="quick"></div>
+    <div class="msg" id="msg"></div>
+    <p class="note">• 처음 누르면 브라우저가 <b>"학년 통합 관리 위젯을(를) 여시겠습니까?"</b>라고 물어요. <b>항상 허용</b>에 체크하고 <b>열기</b>를 눌러요.<br>
+      • 아무 반응이 없으면 1번 설치가 끝났는지 확인해 주세요. 알림 영역 아이콘을 오른쪽 단추로 눌러 <b>위젯 추가</b>를 골라도 돼요.<br>
+      • 이 단추를 누르면 위젯 프로그램이 <b>이 사이트 주소</b>를 기억해요.</p>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">3</span>위젯 쓰는 법</h2>
+    <ul>
+      <li><b>옮기기</b> — 위젯 맨 위 회색 줄을 끌어요. <b>크기 조절</b> — 위젯 가장자리를 끌어요. 자리와 크기는 저절로 저장돼요.</li>
+      <li><b>⟳</b> 새로고침, <b>－ / ＋</b> 배율(글씨·표 크기), <b>☰</b> 메뉴: 띄울 페이지 바꾸기, 배율, 자동 새로고침(기본 30분), 항상 위에 표시, 위젯 삭제</li>
+      <li>위젯 안의 링크 중 새 창으로 열리는 것은 기본 브라우저에서 열려요.</li>
+      <li><b>알림 영역 아이콘</b> — 왼쪽 단추: 모든 위젯 보이기 / 오른쪽 단추: 위젯 추가, 모든 위젯 숨기기, 컴퓨터를 켤 때 자동 실행(처음에 켜져 있음), 제거, 종료</li>
+      <li><b>제거</b> — 알림 영역 아이콘 › 제거, 또는 윈도우 <b>설정 › 앱 › 설치된 앱 › 학년 통합 관리 위젯</b></li>
+      <li><b>업데이트</b> — 위 1번에서 프로그램을 다시 받아 실행하면 위젯과 설정은 그대로 두고 새 버전으로 바뀌어요.</li>
+    </ul>
+    <p class="note">윈도우 10·11에서 동작해요. 위젯 화면은 윈도우에 들어 있는 엣지 구성요소(WebView2)로 보여 주며, 없으면 설치 안내가 떠요. 위젯 안의 글씨 크기·디자인·학급 선택은 브라우저와 따로 저장돼요.</p>
   </div>
 </div>
 
 <script>
 (function () {
+  var PAGES = [
+    ['overview', '학년 개요'], ['home', '홈'], ['lookup-class', '반별 일정'], ['timetable-monthly', '월간 시간표 조회'], ['timetable-room', '특별실 시간표'],
+    ['lookup-course', '강좌별 시간표 조회'], ['timetable-basic', '기초 시간표'], ['timetable-special', '전담 시간표'], ['namelist', '학년 전체 명렬표'],
+    ['budget', '예산'], ['mall-id', '쇼핑몰 학교 ID'], ['links', '바로가기'], ['classroom', '교실배치도'], ['extension', '내선번호']
+  ];
   var $ = function (id) { return document.getElementById(id); };
-  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
-  var ZOOMS = [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.5, 1.75, 2];
-  var REFRESH = [[0, '자동 새로고침 끔'], [10, '10분마다'], [30, '30분마다'], [60, '1시간마다']];
-  function msg(text, kind) { var m = $('msg'); m.className = 'msg ' + (kind || 'ok'); m.innerHTML = text; }
-  var BLOCKED = '팝업이 막혀서 위젯을 모두 열지 못했어요. 주소창 오른쪽의 <b>팝업 차단 표시</b>를 눌러 <b>"항상 팝업 및 리디렉션 허용"</b>을 고른 뒤 다시 눌러 주세요.';
-  function posText(w) { return '창 크기 ' + Math.round(w.w) + '×' + Math.round(w.h) + (w.x != null ? ' · 위치 (' + Math.round(w.x) + ', ' + Math.round(w.y) + ')' : '') + ' — 위젯 창을 옮기거나 크기를 바꾸면 자동으로 저장돼요.'; }
-  function draw() {
-    var a = GPW.list(), box = $('list');
-    if (!a.length) { box.innerHTML = '<div class="empty">아직 위젯이 없어요. <b>＋ 위젯 추가하기</b>를 눌러 보세요.</div>'; return; }
-    box.innerHTML = a.map(function (w) {
-      var z = Number(w.zoom) || 1, zs = ZOOMS.indexOf(z) < 0 ? ZOOMS.concat([z]).sort(function (p, q) { return p - q; }) : ZOOMS;
-      return '<div class="w-item" data-id="' + esc(w.id) + '">' +
-        '<div><label>띄울 페이지</label><select data-k="page">' + GPW.PAGES.map(function (p) { return '<option value="' + p[0] + '"' + (p[0] === w.page ? ' selected' : '') + '>' + esc(p[1]) + '</option>'; }).join('') + '</select></div>' +
-        '<div><label>너비(px)</label><input type="number" min="200" max="4000" step="10" data-k="w" value="' + Math.round(w.w) + '"></div>' +
-        '<div><label>높이(px)</label><input type="number" min="150" max="3000" step="10" data-k="h" value="' + Math.round(w.h) + '"></div>' +
-        '<div><label>배율</label><select data-k="zoom">' + zs.map(function (v) { return '<option value="' + v + '"' + (v === z ? ' selected' : '') + '>' + Math.round(v * 100) + '%</option>'; }).join('') + '</select></div>' +
-        '<div><label>새로고침</label><select data-k="refresh">' + REFRESH.map(function (r) { return '<option value="' + r[0] + '"' + (r[0] === (Number(w.refresh) || 0) ? ' selected' : '') + '>' + r[1] + '</option>'; }).join('') + '</select></div>' +
-        '<div class="acts"><button type="button" class="btn sm pri" data-act="open">열기</button><button type="button" class="btn sm del" data-act="del">삭제</button></div>' +
-        '<div class="pos">' + esc(posText(w)) + '</div></div>';
-    }).join('');
+  var site = new URL('../', location.href).href;   // 사이트 맨 위 주소
+  $('page').innerHTML = PAGES.map(function (p) { return '<option value="' + p[0] + '">' + p[1] + '</option>'; }).join('');
+  $('quick').innerHTML = '<span style="font-size:.8rem;color:#94a3b8;align-self:center">바로 추가:</span>' + PAGES.slice(0, 5).map(function (p) { return '<button type="button" data-p="' + p[0] + '">' + p[1] + '</button>'; }).join('');
+  function add(page) {
+    var url = 'gpwidget://add?site=' + encodeURIComponent(site) + '&page=' + encodeURIComponent(page);
+    try { (window.top || window).location.href = url; } catch (e) { location.href = url; }
+    var label = PAGES.filter(function (p) { return p[0] === page; })[0][1];
+    var m = $('msg'); m.style.display = 'block'; m.innerHTML = '<b>' + label + '</b> 위젯을 위젯 프로그램에 보냈어요. 화면 오른쪽 위에 새 위젯이 떠요.';
   }
-  $('list').addEventListener('change', function (e) {
-    var el = e.target, row = el.closest('.w-item'); if (!row || !el.dataset.k) return;
-    var k = el.dataset.k, v = k === 'page' ? el.value : Number(el.value);
-    if (k === 'w') v = Math.max(200, Math.min(4000, v || 480)); if (k === 'h') v = Math.max(150, Math.min(3000, v || 640));
-    var patch = {}; patch[k] = v; GPW.update(row.dataset.id, patch);
-    msg(k === 'w' || k === 'h' ? '저장했어요. 열려 있는 위젯 창은 크기가 바로 바뀌어요.' : '저장했어요. 열려 있는 위젯 창에도 바로 반영돼요.');
-  });
-  $('list').addEventListener('click', function (e) {
-    var b = e.target.closest('[data-act]'); if (!b) return; var id = b.closest('.w-item').dataset.id, w = GPW.get(id); if (!w) return;
-    if (b.dataset.act === 'open') { if (GPW.open(w)) msg('<b>' + esc(GPW.labelOf(w.page)) + '</b> 위젯을 열었어요.'); else msg(BLOCKED, 'warn'); }
-    if (b.dataset.act === 'del' && confirm(GPW.labelOf(w.page) + ' 위젯을 삭제할까요?\n(열려 있는 위젯 창은 직접 닫아 주세요)')) { GPW.remove(id); draw(); msg('위젯을 삭제했어요.'); }
-  });
-  $('addBtn').onclick = function () {
-    var w = GPW.add('overview'); draw();
-    if (GPW.open(w)) msg('새 위젯을 열었어요. 아래 목록에서 <b>띄울 페이지</b>를 고르면 위젯 창이 그 페이지로 바뀌어요. 창은 원하는 자리로 옮기고 테두리를 끌어 크기를 맞추세요.');
-    else msg('위젯을 만들었지만 창이 막혔어요. ' + BLOCKED, 'warn');
-  };
-  $('openAllBtn').onclick = function () {
-    var a = GPW.list(); if (!a.length) { msg('먼저 <b>＋ 위젯 추가하기</b>로 위젯을 만들어 주세요.', 'warn'); return; }
-    var r = GPW.openAll();
-    if (r.blocked) msg(BLOCKED + (r.opened ? ' (' + r.opened + '개만 열렸어요)' : ''), 'warn'); else msg('위젯 ' + r.opened + '개를 열었어요.');
-  };
-  $('startUrl').value = GPW.startUrl;
-  $('copyBtn').onclick = function () {
-    var inp = $('startUrl'), done = function () { $('copyBtn').textContent = '복사했어요'; setTimeout(function () { $('copyBtn').textContent = '주소 복사'; }, 1500); };
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(inp.value).then(done, function () { inp.select(); document.execCommand('copy'); done(); });
-    else { inp.select(); document.execCommand('copy'); done(); }
-  };
-  // 위젯 창이 위치·크기를 저장하면 목록의 숫자도 바꿈 (입력 중인 칸은 건드리지 않음)
-  window.addEventListener('storage', function (e) {
-    if (e.key !== 'gp_widgets') return;
-    GPW.list().forEach(function (w) {
-      var row = document.querySelector('.w-item[data-id="' + w.id + '"]'); if (!row) return;
-      row.querySelector('.pos').textContent = posText(w);
-      ['w', 'h'].forEach(function (k) { var inp = row.querySelector('[data-k="' + k + '"]'); if (inp && document.activeElement !== inp) inp.value = Math.round(w[k]); });
-      var zs = row.querySelector('[data-k="zoom"]'); if (zs && document.activeElement !== zs && ZOOMS.indexOf(Number(w.zoom)) >= 0) zs.value = String(w.zoom);
-    });
-  });
-  draw();
+  $('addBtn').onclick = function () { add($('page').value); };
+  $('quick').addEventListener('click', function (e) { var b = e.target.closest('[data-p]'); if (b) add(b.dataset.p); });
 })();
 </script>
 </body>
