@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>바탕화면 위젯</title>
+  <link rel="stylesheet" href="../assets/css/tw-base.css?v=20261223a">
+  <script src="../assets/js/widgets.js?v=20261223a"></script>
+  <style>
+    body { font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif; background: #f8fafc; color: #1e293b; margin: 0; }
+    .wrap { max-width: 860px; margin: 0 auto; padding: 14px 16px 40px; }
+    h1 { font-size: 1.5rem; font-weight: 800; margin: 4px 0 6px; }
+    h2 { font-size: 1.1rem; font-weight: 800; margin: 0 0 10px; }
+    .lead { color: #475569; font-size: .9rem; line-height: 1.6; margin: 0 0 16px; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 16px; box-shadow: 0 1px 3px rgba(15,23,42,.05); margin-bottom: 16px; }
+    .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+    .btn { border: 1px solid #cbd5e1; background: #fff; color: #334155; font: inherit; font-size: .875rem; font-weight: 700; padding: 7px 14px; border-radius: 10px; cursor: pointer; }
+    .btn:hover { background: #f1f5f9; }
+    .btn.pri { background: #4f78f2; border-color: #4f78f2; color: #fff; }
+    .btn.pri:hover { background: #3a62dc; }
+    .btn.sm { padding: 5px 10px; font-size: .8125rem; }
+    .btn.del { color: #dc2626; border-color: #fecaca; }
+    .btn.del:hover { background: #fef2f2; }
+    .w-item { display: grid; grid-template-columns: 1.6fr .8fr .8fr .8fr 1fr auto; gap: 8px; align-items: end; padding: 12px 0; border-top: 1px solid #f1f5f9; }
+    .w-item:first-child { border-top: 0; }
+    .w-item label { display: block; font-size: .72rem; font-weight: 700; color: #64748b; margin-bottom: 3px; }
+    .w-item select, .w-item input { width: 100%; box-sizing: border-box; border: 1px solid #cbd5e1; border-radius: 8px; padding: 6px 8px; font: inherit; font-size: .875rem; background: #fff; }
+    .w-item .acts { display: flex; gap: 6px; }
+    .w-item .pos { grid-column: 1 / -1; font-size: .75rem; color: #94a3b8; margin-top: -2px; }
+    @media (max-width: 720px) { .w-item { grid-template-columns: 1fr 1fr 1fr; } .w-item .acts { grid-column: 1 / -1; } }
+    .empty { color: #94a3b8; font-size: .9rem; padding: 18px 0; text-align: center; }
+    .msg { display: none; border-radius: 10px; padding: 10px 12px; font-size: .875rem; line-height: 1.6; margin-bottom: 12px; }
+    .msg.ok { display: block; background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
+    .msg.warn { display: block; background: #fffbeb; color: #92400e; border: 1px solid #fde68a; }
+    ol { list-style: decimal; margin: 0; padding-left: 1.3em; line-height: 1.8; font-size: .9rem; color: #334155; }
+    ol li { margin-bottom: 4px; }
+    code, .kbd { background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 6px; padding: 1px 6px; font-size: .85em; font-family: inherit; font-weight: 700; }
+    .url { display: flex; gap: 6px; margin: 6px 0 2px; }
+    .url input { flex: 1; min-width: 0; border: 1px solid #cbd5e1; border-radius: 8px; padding: 6px 8px; font: inherit; font-size: .8125rem; background: #f8fafc; color: #334155; }
+    .note { font-size: .8rem; color: #64748b; line-height: 1.6; margin-top: 10px; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <h1>바탕화면 위젯</h1>
+  <p class="lead">사이트의 페이지를 작은 창(위젯)으로 따로 띄워 바탕화면에 놓고 볼 수 있어요. 위젯은 여러 개 만들 수 있고, 창 테두리를 끌어 크기를 바꾸거나 옮기면 그 자리가 저장돼서 다음에 같은 자리에 열려요. 위젯 창 오른쪽 위에 마우스를 올리면 <b>배율(－/＋)·새로고침</b> 단추가 나와요.</p>
+
+  <div class="card">
+    <h2>내 위젯</h2>
+    <div id="msg" class="msg"></div>
+    <div class="bar">
+      <button type="button" class="btn pri" id="addBtn">＋ 위젯 추가하기</button>
+      <button type="button" class="btn" id="openAllBtn">모든 위젯 열기</button>
+    </div>
+    <div id="list"></div>
+    <p class="note">위젯 설정은 <b>이 컴퓨터의 이 브라우저</b>에 저장돼요. 다른 컴퓨터나 다른 브라우저에서는 따로 만들어야 해요.</p>
+  </div>
+
+  <div class="card">
+    <h2>컴퓨터를 켤 때 위젯 자동으로 띄우기</h2>
+    <ol>
+      <li><b>팝업 허용하기</b> — 위의 <b>모든 위젯 열기</b>를 눌러 보세요. 주소창 오른쪽에 팝업 차단 표시가 뜨면 눌러서 <b>"항상 팝업 및 리디렉션 허용"</b>을 고르고 완료를 눌러요. (위젯이 2개 이상이면 꼭 필요해요)</li>
+      <li>키보드에서 <span class="kbd">Windows 키</span> + <span class="kbd">R</span>을 누르고 <code>shell:startup</code>을 입력한 뒤 확인을 눌러요. <b>시작프로그램</b> 폴더가 열려요.</li>
+      <li>그 폴더의 빈 곳에서 마우스 오른쪽 단추 → <b>새로 만들기</b> → <b>바로 가기</b>를 눌러요.</li>
+      <li>"항목 위치 입력" 칸에 아래 주소를 붙여 넣고 <b>다음</b>을 눌러요.
+        <div class="url"><input id="startUrl" readonly><button type="button" class="btn sm" id="copyBtn">주소 복사</button></div>
+      </li>
+      <li>이름을 <b>학년 위젯</b>처럼 적고 <b>마침</b>을 눌러요.</li>
+      <li>이제 컴퓨터를 켜면 브라우저가 열리면서 저장해 둔 위젯들이 같은 자리에 떠요. 바로 확인하려면 만든 바로 가기를 두 번 눌러 보세요.</li>
+    </ol>
+    <p class="note">• 이 바로 가기는 컴퓨터의 <b>기본 브라우저</b>로 열려요. 위젯은 <b>지금 이 페이지를 연 브라우저</b>에 저장되므로, 기본 브라우저(예: 크롬 또는 엣지)에서 위젯을 만들어 주세요.<br>
+      • 위젯을 연 뒤 시작용 창은 저절로 닫혀요. 닫히지 않으면 그냥 닫아도 돼요.<br>
+      • 그만 쓰려면 시작프로그램 폴더에서 그 바로 가기를 지우면 돼요.</p>
+  </div>
+</div>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var ZOOMS = [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.5, 1.75, 2];
+  var REFRESH = [[0, '자동 새로고침 끔'], [10, '10분마다'], [30, '30분마다'], [60, '1시간마다']];
+  function msg(text, kind) { var m = $('msg'); m.className = 'msg ' + (kind || 'ok'); m.innerHTML = text; }
+  var BLOCKED = '팝업이 막혀서 위젯을 모두 열지 못했어요. 주소창 오른쪽의 <b>팝업 차단 표시</b>를 눌러 <b>"항상 팝업 및 리디렉션 허용"</b>을 고른 뒤 다시 눌러 주세요.';
+  function posText(w) { return '창 크기 ' + Math.round(w.w) + '×' + Math.round(w.h) + (w.x != null ? ' · 위치 (' + Math.round(w.x) + ', ' + Math.round(w.y) + ')' : '') + ' — 위젯 창을 옮기거나 크기를 바꾸면 자동으로 저장돼요.'; }
+  function draw() {
+    var a = GPW.list(), box = $('list');
+    if (!a.length) { box.innerHTML = '<div class="empty">아직 위젯이 없어요. <b>＋ 위젯 추가하기</b>를 눌러 보세요.</div>'; return; }
+    box.innerHTML = a.map(function (w) {
+      var z = Number(w.zoom) || 1, zs = ZOOMS.indexOf(z) < 0 ? ZOOMS.concat([z]).sort(function (p, q) { return p - q; }) : ZOOMS;
+      return '<div class="w-item" data-id="' + esc(w.id) + '">' +
+        '<div><label>띄울 페이지</label><select data-k="page">' + GPW.PAGES.map(function (p) { return '<option value="' + p[0] + '"' + (p[0] === w.page ? ' selected' : '') + '>' + esc(p[1]) + '</option>'; }).join('') + '</select></div>' +
+        '<div><label>너비(px)</label><input type="number" min="200" max="4000" step="10" data-k="w" value="' + Math.round(w.w) + '"></div>' +
+        '<div><label>높이(px)</label><input type="number" min="150" max="3000" step="10" data-k="h" value="' + Math.round(w.h) + '"></div>' +
+        '<div><label>배율</label><select data-k="zoom">' + zs.map(function (v) { return '<option value="' + v + '"' + (v === z ? ' selected' : '') + '>' + Math.round(v * 100) + '%</option>'; }).join('') + '</select></div>' +
+        '<div><label>새로고침</label><select data-k="refresh">' + REFRESH.map(function (r) { return '<option value="' + r[0] + '"' + (r[0] === (Number(w.refresh) || 0) ? ' selected' : '') + '>' + r[1] + '</option>'; }).join('') + '</select></div>' +
+        '<div class="acts"><button type="button" class="btn sm pri" data-act="open">열기</button><button type="button" class="btn sm del" data-act="del">삭제</button></div>' +
+        '<div class="pos">' + esc(posText(w)) + '</div></div>';
+    }).join('');
+  }
+  $('list').addEventListener('change', function (e) {
+    var el = e.target, row = el.closest('.w-item'); if (!row || !el.dataset.k) return;
+    var k = el.dataset.k, v = k === 'page' ? el.value : Number(el.value);
+    if (k === 'w') v = Math.max(200, Math.min(4000, v || 480)); if (k === 'h') v = Math.max(150, Math.min(3000, v || 640));
+    var patch = {}; patch[k] = v; GPW.update(row.dataset.id, patch);
+    msg(k === 'w' || k === 'h' ? '저장했어요. 열려 있는 위젯 창은 크기가 바로 바뀌어요.' : '저장했어요. 열려 있는 위젯 창에도 바로 반영돼요.');
+  });
+  $('list').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-act]'); if (!b) return; var id = b.closest('.w-item').dataset.id, w = GPW.get(id); if (!w) return;
+    if (b.dataset.act === 'open') { if (GPW.open(w)) msg('<b>' + esc(GPW.labelOf(w.page)) + '</b> 위젯을 열었어요.'); else msg(BLOCKED, 'warn'); }
+    if (b.dataset.act === 'del' && confirm(GPW.labelOf(w.page) + ' 위젯을 삭제할까요?\n(열려 있는 위젯 창은 직접 닫아 주세요)')) { GPW.remove(id); draw(); msg('위젯을 삭제했어요.'); }
+  });
+  $('addBtn').onclick = function () {
+    var w = GPW.add('overview'); draw();
+    if (GPW.open(w)) msg('새 위젯을 열었어요. 아래 목록에서 <b>띄울 페이지</b>를 고르면 위젯 창이 그 페이지로 바뀌어요. 창은 원하는 자리로 옮기고 테두리를 끌어 크기를 맞추세요.');
+    else msg('위젯을 만들었지만 창이 막혔어요. ' + BLOCKED, 'warn');
+  };
+  $('openAllBtn').onclick = function () {
+    var a = GPW.list(); if (!a.length) { msg('먼저 <b>＋ 위젯 추가하기</b>로 위젯을 만들어 주세요.', 'warn'); return; }
+    var r = GPW.openAll();
+    if (r.blocked) msg(BLOCKED + (r.opened ? ' (' + r.opened + '개만 열렸어요)' : ''), 'warn'); else msg('위젯 ' + r.opened + '개를 열었어요.');
+  };
+  $('startUrl').value = GPW.startUrl;
+  $('copyBtn').onclick = function () {
+    var inp = $('startUrl'), done = function () { $('copyBtn').textContent = '복사했어요'; setTimeout(function () { $('copyBtn').textContent = '주소 복사'; }, 1500); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(inp.value).then(done, function () { inp.select(); document.execCommand('copy'); done(); });
+    else { inp.select(); document.execCommand('copy'); done(); }
+  };
+  // 위젯 창이 위치·크기를 저장하면 목록의 숫자도 바꿈 (입력 중인 칸은 건드리지 않음)
+  window.addEventListener('storage', function (e) {
+    if (e.key !== 'gp_widgets') return;
+    GPW.list().forEach(function (w) {
+      var row = document.querySelector('.w-item[data-id="' + w.id + '"]'); if (!row) return;
+      row.querySelector('.pos').textContent = posText(w);
+      ['w', 'h'].forEach(function (k) { var inp = row.querySelector('[data-k="' + k + '"]'); if (inp && document.activeElement !== inp) inp.value = Math.round(w[k]); });
+      var zs = row.querySelector('[data-k="zoom"]'); if (zs && document.activeElement !== zs && ZOOMS.indexOf(Number(w.zoom)) >= 0) zs.value = String(w.zoom);
+    });
+  });
+  draw();
+})();
+</script>
+</body>
+</html>

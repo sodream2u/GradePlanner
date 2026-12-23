@@ -6,11 +6,11 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
   <title>학년 통합 관리 시스템</title>
-  <link rel="icon" href="assets/icons/gp-favicon.ico?v=20261222a" sizes="any">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/gp-32.png?v=20261222a">
-  <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/gp-192.png?v=20261222a">
-  <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/gp-touch-180.png?v=20261222a">
-  <link rel="manifest" href="manifest.webmanifest?v=20261222a">
+  <link rel="icon" href="assets/icons/gp-favicon.ico?v=20261223a" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/gp-32.png?v=20261223a">
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/gp-192.png?v=20261223a">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/gp-touch-180.png?v=20261223a">
+  <link rel="manifest" href="manifest.webmanifest?v=20261223a">
   <meta name="theme-color" content="#4f78f2">
   <meta name="apple-mobile-web-app-title" content="학년 관리">
   <meta name="application-name" content="학년 관리">
@@ -40,7 +40,25 @@
     #clsSel .lbl { flex-shrink: 0; align-self: center; font-size: 11px; color: #94a3b8; margin-right: 2px; }
     @media (max-width: 900px) { #pageName { display: none; } #clsSel { justify-content: flex-start; } }
   </style>
-  <link rel="stylesheet" href="assets/css/themes.css?v=20261222a">
+  <link rel="stylesheet" href="assets/css/themes.css?v=20261223a">
+  <script>
+    // 바탕화면 위젯 모드(index.html?w=<위젯ID>#/<페이지>): 메뉴줄 없이 고른 페이지만 창 가득 보여 줌
+    window.__GPW_ID = new URLSearchParams(location.search).get('w') || '';
+    if (window.__GPW_ID) document.documentElement.classList.add('gp-widget');
+  </script>
+  <style>
+    .gp-widget #bar, .gp-widget #drawer, .gp-widget #overlay { display: none !important; }
+    .gp-widget #frame { top: 0; height: 100%; }
+    /* 위젯 창의 작은 도구 단추: 창 오른쪽 위에 마우스를 올리면 나타남 */
+    #wbar { display: none; }
+    .gp-widget #wbar { display: flex; position: fixed; top: 4px; right: 6px; z-index: 60; gap: 3px; padding: 3px; border-radius: 10px; background: rgba(255,255,255,.92); box-shadow: 0 2px 10px rgba(15,23,42,.18); opacity: 0; transition: opacity .15s; }
+    .gp-widget #wbar:hover, .gp-widget #wbar.show, .gp-widget #wbar:focus-within { opacity: 1; }
+    #wbar button { border: 0; background: transparent; font: inherit; font-size: 12px; font-weight: 700; color: #334155; min-width: 26px; height: 26px; padding: 0 6px; border-radius: 7px; cursor: pointer; }
+    #wbar button:hover { background: #eef3fe; color: #284bb8; }
+    #wbar .wz { font-size: 11px; color: #64748b; align-self: center; min-width: 34px; text-align: center; }
+    #whot { display: none; }
+    .gp-widget #whot { display: block; position: fixed; top: 0; right: 0; width: 160px; height: 36px; z-index: 59; }
+  </style>
   <style>
     /* 글씨 크기 버튼: 큰 '가' + 작은 '가' 아이콘 + 지금 단계 */
     #fontBtn { display: inline-flex; align-items: center; gap: 3px; }
@@ -63,10 +81,16 @@
   <div id="overlay"></div>
   <nav id="drawer"><div id="drawerTitle"></div></nav>
   <iframe id="frame" title="내용"></iframe>
+  <div id="whot"></div>
+  <div id="wbar" role="toolbar" aria-label="위젯 도구">
+    <button type="button" id="wZoomOut" title="작게 보기">－</button><span class="wz" id="wZoom"></span><button type="button" id="wZoomIn" title="크게 보기">＋</button>
+    <button type="button" id="wReload" title="새로고침">⟳</button><button type="button" id="wSite" title="전체 사이트 열기">↗</button>
+  </div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-<script src="assets/js/firebase-config.js?v=20261222a"></script>
+<script src="assets/js/firebase-config.js?v=20261223a"></script>
+<script src="assets/js/widgets.js?v=20261223a"></script>
 <script>
 (function () {
   // Firebase 도구는 여기서 한 번만 불러와 연결하고, 안쪽 페이지들이 그대로 가져다 씁니다(fb-boot.js).
@@ -124,7 +148,7 @@
     ['업무', null],
     ['예산', 'budget'], ['쇼핑몰 학교 ID', 'mall-id'], ['바로가기', 'links'], ['교실배치도', 'classroom'], ['내선번호', 'extension'], ['반배정하기', 'banjung'],
     ['관리', null],
-    ['학년 관리자', 'admin']
+    ['바탕화면 위젯', 'widgets'], ['학년 관리자', 'admin']
   ];
   var curPage = '', MAXW = { 'banjung': 0, 'timetable-basic': 0, 'timetable-monthly': 0, 'timetable-special': 0, 'timetable-room': 0, 'lookup-class': 0, 'lookup-course': 0, 'budget': 0, 'namelist': 0 },
     // 위쪽 메뉴줄은 화면 끝까지, 본문만 폭 제한 (선택자 = 본문 상자)
@@ -162,8 +186,8 @@
       try {
         if (!d || !d.documentElement) return;
         if (THEME) d.documentElement.setAttribute('data-gp-theme', THEME); else d.documentElement.removeAttribute('data-gp-theme');
-        if (d !== document && d.head && !d.getElementById('gp-theme-css')) { var l = d.createElement('link'); l.id = 'gp-theme-css'; l.rel = 'stylesheet'; l.href = '../assets/css/themes.css?v=20261222a'; d.head.appendChild(l); }
-        if (d !== document && d.head && THEME && !d.getElementById('gp-theme-icons')) { var sc = d.createElement('script'); sc.id = 'gp-theme-icons'; sc.src = '../assets/js/theme-icons.js?v=20261222a'; d.head.appendChild(sc); }   // 디자인에 맞는 아이콘 그림 (기본 디자인일 때는 불러오지 않음)
+        if (d !== document && d.head && !d.getElementById('gp-theme-css')) { var l = d.createElement('link'); l.id = 'gp-theme-css'; l.rel = 'stylesheet'; l.href = '../assets/css/themes.css?v=20261223a'; d.head.appendChild(l); }
+        if (d !== document && d.head && THEME && !d.getElementById('gp-theme-icons')) { var sc = d.createElement('script'); sc.id = 'gp-theme-icons'; sc.src = '../assets/js/theme-icons.js?v=20261223a'; d.head.appendChild(sc); }   // 디자인에 맞는 아이콘 그림 (기본 디자인일 때는 불러오지 않음)
       } catch (e) {}
     });
     var tb = document.getElementById('themeBtn'); if (tb) tb.textContent = THEME_NAMES[THEMES.indexOf(THEME) < 0 ? 0 : THEMES.indexOf(THEME)];
@@ -181,10 +205,12 @@
       // 페이지 내용 전체를 같은 비율로 확대(글씨·칸 너비·높이가 함께 커져 칸을 뚫고 나가지 않음). 페이지 맨 위 메뉴줄(header·.gp-top)은 원래 크기.
       //  확대하면 화면 높이(100vh)도 함께 커지므로 h-screen 같은 '화면 높이' 상자는 나눠서 원래 화면에 맞춤
       var z = FONT_SCALE[FONT], skip = false;   // 모든 페이지 같은 배율 (비밀번호 상자 포함)
-      st.textContent = FONT && !skip ? 'body{zoom:' + z + '}body header,body .gp-top,body #navbar{zoom:' + (1 / z).toFixed(4) + '}' +
+      if (window.__GPW_ID) z = widgetZoom();   // 위젯 창: 위젯마다 정한 배율
+      st.textContent = z !== 1 && !skip ? 'body{zoom:' + z + '}body header,body .gp-top,body #navbar{zoom:' + (1 / z).toFixed(4) + '}' +
         'body .h-screen,body.h-screen{height:calc(100vh / ' + z + ') !important}body .min-h-screen,body.min-h-screen{min-height:calc(100vh / ' + z + ') !important}' : ''; } catch (e) {}
     try { var w = document.getElementById('frame').contentWindow; if (w && w.__gpWideChanged) w.__gpWideChanged(); } catch (e) {}   // 폭 단계도 새 배율로 다시 계산
   }
+  function widgetZoom() { var w = window.GPW && GPW.get(window.__GPW_ID); var z = w && Number(w.zoom); return z > 0.3 && z < 3 ? z : 1; }
   document.getElementById('fontBtn').addEventListener('click', function () { FONT = (FONT + 1) % 3; try { localStorage.setItem('gp_font', FONT); } catch (e) {} applyFont(); });
   document.getElementById('frame').addEventListener('load', applyTheme);
   // 학급 선택: 고른 학급(번호)을 브라우저에 기억하고, 안쪽 페이지에 알려 그 학급 내용을 굵게 보여 줍니다(관리자 페이지 제외).
@@ -204,7 +230,7 @@
     if (curPage === 'admin') { w.__gpSel = null; if (w.__gpClassFocus) w.__gpClassFocus.apply(); return; }
     try { if (w.__gpClassChanged) w.__gpClassChanged(w.__gpSel); } catch (e) { /* 무시 */ }   // 예산(학급운영비) 등: 고른 반으로 거르기
     if (w.__gpClassFocus) { w.__gpClassFocus.apply(); return; }
-    if (!d.getElementById('gp-class-focus')) { var sc = d.createElement('script'); sc.id = 'gp-class-focus'; sc.src = '../assets/js/class-focus.js?v=20261222a'; d.head.appendChild(sc); }
+    if (!d.getElementById('gp-class-focus')) { var sc = d.createElement('script'); sc.id = 'gp-class-focus'; sc.src = '../assets/js/class-focus.js?v=20261223a'; d.head.appendChild(sc); }
   }
   drawClassSel();
   document.getElementById('frame').addEventListener('load', applyClass);
@@ -220,6 +246,7 @@
   function applyMeta() {
     var t = meta.year + '학년도 ' + meta.grade + '학년 통합 관리 시스템';
     document.getElementById('title').textContent = t; document.getElementById('drawerTitle').textContent = t; document.title = t;
+    if (window.__GPW_ID) { var wc = items.filter(function (a) { return a.dataset.page === curPage; })[0]; document.title = (wc ? labelOf(wc) : '위젯') + ' · ' + meta.grade + '학년 위젯'; }
     items.forEach(function (a) { a.textContent = labelOf(a); });
     var cur = items.filter(function (a) { return a.classList.contains('active'); })[0]; document.getElementById('pageName').textContent = cur ? '· ' + labelOf(cur) : '';
   }
@@ -234,11 +261,56 @@
     var keep = window.__gpKeepAuth === page; window.__gpKeepAuth = null;
     if (!keep && curPage && curPage !== page) { try { if (firebase.auth && firebase.auth().currentUser) firebase.auth().signOut(); } catch (e) { /* 무시 */ } }
     curPage = page;
-    frame.src = 'pages/' + page + '.html?v=20261222a';
+    frame.src = 'pages/' + page + '.html?v=20261223a';
     items.forEach(function (a) { a.classList.toggle('active', a.dataset.page === page); });
     setOpen(false); applyMeta();
   }
   window.addEventListener('hashchange', route); route();
+
+  // ---------------------------------------------------------------- 바탕화면 위젯 창
+  if (window.__GPW_ID && window.GPW) (function () {
+    var ID = window.__GPW_ID, lastAct = Date.now(), lastLoad = Date.now(), day = new Date().toDateString();
+    var cfg = function () { return GPW.get(ID) || {}; };
+    var showZoom = function () { document.getElementById('wZoom').textContent = Math.round(widgetZoom() * 100) + '%'; };
+    var setZoom = function (d) { var z = Math.max(0.5, Math.min(2, Math.round((widgetZoom() + d) * 10) / 10)); GPW.update(ID, { zoom: z }); applyFont(); showZoom(); };
+    document.getElementById('wZoomOut').onclick = function () { setZoom(-0.1); };
+    document.getElementById('wZoomIn').onclick = function () { setZoom(0.1); };
+    document.getElementById('wReload').onclick = function () { lastLoad = Date.now(); try { frame.contentWindow.location.reload(); } catch (e) { route(); } };
+    document.getElementById('wSite').onclick = function () { window.open(GPW.BASE + 'index.html#/' + curPage, '_blank'); };
+    var bar = document.getElementById('wbar'), hot = document.getElementById('whot'), hideT = null;
+    var peek = function () { bar.classList.add('show'); clearTimeout(hideT); hideT = setTimeout(function () { bar.classList.remove('show'); }, 1800); };
+    hot.addEventListener('mouseenter', peek); hot.addEventListener('mousemove', peek);
+    showZoom();
+    // 사용 중인지(최근 1분 안에 마우스·키보드를 썼는지) 알아 두고, 쓰는 중에는 자동 새로고침을 미룸
+    var act = function () { lastAct = Date.now(); };
+    ['mousemove', 'mousedown', 'keydown', 'wheel', 'touchstart'].forEach(function (ev) { window.addEventListener(ev, act, { passive: true }); });
+    frame.addEventListener('load', function () {
+      lastLoad = Date.now();
+      try { var d = frame.contentDocument; ['mousemove', 'mousedown', 'keydown', 'wheel', 'touchstart'].forEach(function (ev) { d.addEventListener(ev, act, { passive: true, capture: true }); }); } catch (e) {}
+    });
+    setInterval(function () {
+      var c = cfg(), mins = Number(c.refresh) || 0, now = Date.now(), newDay = new Date().toDateString() !== day;
+      if (now - lastAct < 60000) return;
+      if (newDay || (mins > 0 && now - lastLoad >= mins * 60000)) { day = new Date().toDateString(); lastLoad = now; try { frame.contentWindow.location.reload(); } catch (e) { route(); } }
+    }, 30000);
+    // 창 위치·크기 저장 (창을 옮긴 것은 알림이 없어서 2초마다 확인)
+    var geo = '';
+    var saveGeo = function () {
+      var g = { x: window.screenX, y: window.screenY, w: window.innerWidth, h: window.innerHeight }, k = JSON.stringify(g);
+      if (k === geo || !g.w || !g.h) return; geo = k; GPW.update(ID, g);
+    };
+    setTimeout(function () { geo = JSON.stringify({ x: window.screenX, y: window.screenY, w: window.innerWidth, h: window.innerHeight }); }, 1500);   // 처음 열린 자리는 저장하지 않음(브라우저가 자리를 조금 옮겨 열 때가 있음)
+    setInterval(saveGeo, 2000); window.addEventListener('resize', function () { setTimeout(saveGeo, 300); }); window.addEventListener('beforeunload', saveGeo);
+    // 관리 페이지에서 배율·페이지를 바꾸면 바로 반영
+    window.addEventListener('storage', function (e) {
+      if (e.key !== 'gp_widgets') return; var c = GPW.get(ID); if (!c) return;
+      if (c.page && c.page !== curPage) location.hash = '#/' + c.page; else { applyFont(); showZoom(); }
+      // 관리 페이지에서 너비·높이를 바꿨으면 창 크기도 맞춤 (스크립트로 연 위젯 창에서만 가능)
+      try {
+        if (c.w && c.h && (Math.abs(c.w - window.innerWidth) > 4 || Math.abs(c.h - window.innerHeight) > 4)) window.resizeTo(c.w + window.outerWidth - window.innerWidth, c.h + window.outerHeight - window.innerHeight);
+      } catch (err) { /* 무시 */ }
+    });
+  })();
 
   // 학년도/학년은 관리자 설정(app_config/general)에서 가져옵니다. (화면은 저장된 값으로 먼저 그림)
   function loadScript(src) { return new Promise(function (res, rej) { var s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); }
@@ -280,7 +352,7 @@
 <script>
   // 새 버전 자동 확인: 브라우저가 예전 index.html 을 기억하고 있으면 version.json(캐시 없이 읽음)과 비교해 한 번 새로고침합니다.
   (function () {
-    var MINE = '20261222a';
+    var MINE = '20261223a';
     try {
       fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
         if (!j || !j.v || j.v === MINE) return;
