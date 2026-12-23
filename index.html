@@ -6,11 +6,11 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
   <title>학년 통합 관리 시스템</title>
-  <link rel="icon" href="assets/icons/gp-favicon.ico?v=20261223b" sizes="any">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/gp-32.png?v=20261223b">
-  <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/gp-192.png?v=20261223b">
-  <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/gp-touch-180.png?v=20261223b">
-  <link rel="manifest" href="manifest.webmanifest?v=20261223b">
+  <link rel="icon" href="assets/icons/gp-favicon.ico?v=20261223e" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/gp-32.png?v=20261223e">
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/gp-192.png?v=20261223e">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/gp-touch-180.png?v=20261223e">
+  <link rel="manifest" href="manifest.webmanifest?v=20261223e">
   <meta name="theme-color" content="#4f78f2">
   <meta name="apple-mobile-web-app-title" content="학년 관리">
   <meta name="application-name" content="학년 관리">
@@ -40,16 +40,7 @@
     #clsSel .lbl { flex-shrink: 0; align-self: center; font-size: 11px; color: #94a3b8; margin-right: 2px; }
     @media (max-width: 900px) { #pageName { display: none; } #clsSel { justify-content: flex-start; } }
   </style>
-  <link rel="stylesheet" href="assets/css/themes.css?v=20261223b">
-  <script>
-    // 바탕화면 위젯 모드(위젯 프로그램이 index.html?w=1#/<페이지> 로 엶): 메뉴줄 없이 고른 페이지만 창 가득 보여 줌
-    window.__GPW_ID = new URLSearchParams(location.search).get('w') || '';
-    if (window.__GPW_ID) document.documentElement.classList.add('gp-widget');
-  </script>
-  <style>
-    .gp-widget #bar, .gp-widget #drawer, .gp-widget #overlay { display: none !important; }
-    .gp-widget #frame { top: 0; height: 100%; }
-  </style>
+  <link rel="stylesheet" href="assets/css/themes.css?v=20261223e">
   <style>
     /* 글씨 크기 버튼: 큰 '가' + 작은 '가' 아이콘 + 지금 단계 */
     #fontBtn { display: inline-flex; align-items: center; gap: 3px; }
@@ -75,7 +66,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-<script src="assets/js/firebase-config.js?v=20261223b"></script>
+<script src="assets/js/firebase-config.js?v=20261223e"></script>
 <script>
 (function () {
   // Firebase 도구는 여기서 한 번만 불러와 연결하고, 안쪽 페이지들이 그대로 가져다 씁니다(fb-boot.js).
@@ -94,6 +85,7 @@
         if (rel === 'manifest') {
           var base = new URL('./', location.href).href;
           var m = { name: '학년 통합 관리 시스템', short_name: '학년 관리', id: base, start_url: base, scope: base, display: 'standalone', background_color: '#f8fafc', theme_color: '#4f78f2',
+            shortcuts: [{'name': '학년 개요', 'url': '#/overview'}, {'name': '반별 일정', 'url': '#/lookup-class'}, {'name': '월간 시간표 조회', 'url': '#/timetable-monthly'}, {'name': '특별실 시간표', 'url': '#/timetable-room'}, {'name': '강좌별 시간표 조회', 'url': '#/lookup-course'}, {'name': '홈', 'url': '#/home'}].map(function (x) { return { name: x.name, url: base + x.url }; }),
             icons: [{ src: ic.i192, sizes: '192x192', type: ic.i192.slice(5, ic.i192.indexOf(';')) }, { src: ic.i512, sizes: '512x512', type: ic.i512.slice(5, ic.i512.indexOf(';')) }, { src: ic.m512, sizes: '512x512', type: ic.m512.slice(5, ic.m512.indexOf(';')), purpose: 'maskable' }] };
           l.setAttribute('href', 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(m)));
         } else if (/apple-touch-icon/.test(rel)) l.setAttribute('href', ic.i180);
@@ -171,8 +163,8 @@
       try {
         if (!d || !d.documentElement) return;
         if (THEME) d.documentElement.setAttribute('data-gp-theme', THEME); else d.documentElement.removeAttribute('data-gp-theme');
-        if (d !== document && d.head && !d.getElementById('gp-theme-css')) { var l = d.createElement('link'); l.id = 'gp-theme-css'; l.rel = 'stylesheet'; l.href = '../assets/css/themes.css?v=20261223b'; d.head.appendChild(l); }
-        if (d !== document && d.head && THEME && !d.getElementById('gp-theme-icons')) { var sc = d.createElement('script'); sc.id = 'gp-theme-icons'; sc.src = '../assets/js/theme-icons.js?v=20261223b'; d.head.appendChild(sc); }   // 디자인에 맞는 아이콘 그림 (기본 디자인일 때는 불러오지 않음)
+        if (d !== document && d.head && !d.getElementById('gp-theme-css')) { var l = d.createElement('link'); l.id = 'gp-theme-css'; l.rel = 'stylesheet'; l.href = '../assets/css/themes.css?v=20261223e'; d.head.appendChild(l); }
+        if (d !== document && d.head && THEME && !d.getElementById('gp-theme-icons')) { var sc = d.createElement('script'); sc.id = 'gp-theme-icons'; sc.src = '../assets/js/theme-icons.js?v=20261223e'; d.head.appendChild(sc); }   // 디자인에 맞는 아이콘 그림 (기본 디자인일 때는 불러오지 않음)
       } catch (e) {}
     });
     var tb = document.getElementById('themeBtn'); if (tb) tb.textContent = THEME_NAMES[THEMES.indexOf(THEME) < 0 ? 0 : THEMES.indexOf(THEME)];
@@ -190,7 +182,7 @@
       // 페이지 내용 전체를 같은 비율로 확대(글씨·칸 너비·높이가 함께 커져 칸을 뚫고 나가지 않음). 페이지 맨 위 메뉴줄(header·.gp-top)은 원래 크기.
       //  확대하면 화면 높이(100vh)도 함께 커지므로 h-screen 같은 '화면 높이' 상자는 나눠서 원래 화면에 맞춤
       var z = FONT_SCALE[FONT], skip = false;   // 모든 페이지 같은 배율 (비밀번호 상자 포함)
-      st.textContent = z !== 1 && !skip ? 'body{zoom:' + z + '}body header,body .gp-top,body #navbar{zoom:' + (1 / z).toFixed(4) + '}' +
+      st.textContent = FONT && !skip ? 'body{zoom:' + z + '}body header,body .gp-top,body #navbar{zoom:' + (1 / z).toFixed(4) + '}' +
         'body .h-screen,body.h-screen{height:calc(100vh / ' + z + ') !important}body .min-h-screen,body.min-h-screen{min-height:calc(100vh / ' + z + ') !important}' : ''; } catch (e) {}
     try { var w = document.getElementById('frame').contentWindow; if (w && w.__gpWideChanged) w.__gpWideChanged(); } catch (e) {}   // 폭 단계도 새 배율로 다시 계산
   }
@@ -213,7 +205,7 @@
     if (curPage === 'admin') { w.__gpSel = null; if (w.__gpClassFocus) w.__gpClassFocus.apply(); return; }
     try { if (w.__gpClassChanged) w.__gpClassChanged(w.__gpSel); } catch (e) { /* 무시 */ }   // 예산(학급운영비) 등: 고른 반으로 거르기
     if (w.__gpClassFocus) { w.__gpClassFocus.apply(); return; }
-    if (!d.getElementById('gp-class-focus')) { var sc = d.createElement('script'); sc.id = 'gp-class-focus'; sc.src = '../assets/js/class-focus.js?v=20261223b'; d.head.appendChild(sc); }
+    if (!d.getElementById('gp-class-focus')) { var sc = d.createElement('script'); sc.id = 'gp-class-focus'; sc.src = '../assets/js/class-focus.js?v=20261223e'; d.head.appendChild(sc); }
   }
   drawClassSel();
   document.getElementById('frame').addEventListener('load', applyClass);
@@ -229,7 +221,6 @@
   function applyMeta() {
     var t = meta.year + '학년도 ' + meta.grade + '학년 통합 관리 시스템';
     document.getElementById('title').textContent = t; document.getElementById('drawerTitle').textContent = t; document.title = t;
-    if (window.__GPW_ID) { var wc = items.filter(function (a) { return a.dataset.page === curPage; })[0]; document.title = (wc ? labelOf(wc) : '위젯') + ' · ' + meta.grade + '학년 위젯'; }
     items.forEach(function (a) { a.textContent = labelOf(a); });
     var cur = items.filter(function (a) { return a.classList.contains('active'); })[0]; document.getElementById('pageName').textContent = cur ? '· ' + labelOf(cur) : '';
   }
@@ -244,7 +235,7 @@
     var keep = window.__gpKeepAuth === page; window.__gpKeepAuth = null;
     if (!keep && curPage && curPage !== page) { try { if (firebase.auth && firebase.auth().currentUser) firebase.auth().signOut(); } catch (e) { /* 무시 */ } }
     curPage = page;
-    frame.src = 'pages/' + page + '.html?v=20261223b';
+    frame.src = 'pages/' + page + '.html?v=20261223e';
     items.forEach(function (a) { a.classList.toggle('active', a.dataset.page === page); });
     setOpen(false); applyMeta();
   }
@@ -290,7 +281,7 @@
 <script>
   // 새 버전 자동 확인: 브라우저가 예전 index.html 을 기억하고 있으면 version.json(캐시 없이 읽음)과 비교해 한 번 새로고침합니다.
   (function () {
-    var MINE = '20261223b';
+    var MINE = '20261223e';
     try {
       fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
         if (!j || !j.v || j.v === MINE) return;
