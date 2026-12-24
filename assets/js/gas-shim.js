@@ -137,8 +137,8 @@
     Object.keys(cache).forEach((k) => { if (PRIVATE.has(k)) { delete cache[k]; delete loadedVer[k]; } });   // 보호 자료는 늘 새로
     const p = checking = getVersions().then((v) => {
       Object.keys(cache).forEach((k) => {
-        const lv = loadedVer[k];
-        if (!v || lv === undefined || lv === null || Number(v[k] || 0) !== lv) { delete cache[k]; delete loadedVer[k]; }
+        const lv = loadedVer[k], base = k.split('@')[0];   // 'data_add_timetable@2026' = 그 학년도만 받은 사본
+        if (!v || lv === undefined || lv === null || Number(v[base] || 0) !== lv) { delete cache[k]; delete loadedVer[k]; }
       });
     }).catch(() => { Object.keys(cache).forEach((k) => delete cache[k]); Object.keys(loadedVer).forEach((k) => delete loadedVer[k]); })
       .then(() => { if (checking === p) checking = null; });
@@ -171,6 +171,46 @@
     return cache[name];
   }
 
+  // ── 학년도만 받기(속도): 일정 컬렉션은 지금 학년도(2월 1일 ~ 다음 해 2월 말) 문서만 서버에서 받습니다.
+  //  예전 학년도·테스트 자료가 쌓여 있어도 받는 양이 늘지 않음. (프라이빗 창처럼 사본이 남지 않는 환경에서 특히 빨라짐)
+  //  날짜는 보통 "2026년 10월 20일 (화)" 글자로 저장되므로 '학년도 숫자로 시작하는 글자'로 거르고, 예전 형식(타임스탬프·숫자)도 함께 받은 뒤 정확히 다시 거릅니다.
+  const YR_FIELD = { data_add_timetable: 'add_date', data_sub_timetable: 'sub_date', data_gym_timetable: 'gym_date', data_room_timetable: 'room_date' };
+  const inYear = (rows, f, sp) => rows.filter((r) => { const d = toDate(r[f]); return d && d >= sp.start && d <= sp.end; });
+  async function fetchYear(name, f, y) {
+    const sp = yearSpan(y), ref = db.collection(name), serial = (d) => d.getTime() / 86400000 + 25569;
+    const qs = [
+      ref.where(f, '>=', String(y)).where(f, '<', String(y + 2)),                                   // "2026년 …", "2026-…", "2027년 1월 …"
+      ref.where(f, '>=', TS.fromDate(sp.start)).where(f, '<=', TS.fromDate(sp.end)),              // 타임스탬프로 들어간 예전 자료
+      ref.where(f, '>=', Math.floor(serial(sp.start))).where(f, '<=', Math.ceil(serial(sp.end))),  // 엑셀 일련번호
+      ref.where(f, '>=', sp.start.getTime()).where(f, '<=', sp.end.getTime())                     // 밀리초 숫자
+    ];
+    const snaps = await Promise.all(qs.map((q) => q.get().catch((e) => { console.warn('year query failed', name, e); return null; })));
+    if (snaps[0] === null) return inYear(await fetchCol(name), f, sp);   // 거르기 질의가 안 되면 예전처럼 통째로
+    const m = new Map(); snaps.forEach((sn) => { if (sn) sn.docs.forEach((d) => m.set(d.id, safeVal(Object.assign({ _id: d.id }, d.data())))); });
+    return inYear([...m.values()], f, sp).sort(idcmp);
+  }
+  function yearCol(name) {
+    const f = YR_FIELD[name]; if (!f) return getCol(name);
+    if (checking) return checking.then(() => yearCol(name));
+    return loadGeneral().then((g) => {
+      const sp = yearSpan(g.year);
+      if (cache[name]) return cache[name].then((rows) => inYear(rows, f, sp));   // 전체 사본이 이미 있으면 그것을 거름
+      const key = name + '@' + g.year;
+      if (cache[key]) return cache[key];
+      cache[key] = (async () => {
+        const vers = await getVersions(); const want = vers ? Number(vers[name] || 0) : null;
+        if (vers) {
+          const loc = readLocal(key); if (loc && Number(loc.v) === want && Date.now() - loc.t < CACHE_TTL) { loadedVer[key] = want; return safeVal(loc.rows); }
+          const full = readLocal(name); if (full && Number(full.v) === want && Date.now() - full.t < CACHE_TTL) { loadedVer[key] = want; return inYear(safeVal(full.rows), f, sp); }
+        }
+        const rows = await fetchYear(name, f, g.year);
+        loadedVer[key] = want; if (want !== null) saveLocal(key, want, rows);
+        return rows;
+      })();
+      cache[key].catch(() => { delete cache[key]; delete loadedVer[key]; });
+      return cache[key];
+    });
+  }
   const deepMerge = (t, d) => {
     Object.keys(d).forEach((k) => {
       const v = d[k];
@@ -221,10 +261,13 @@
     versions = after ? Promise.resolve(after) : null; if (after) shareVer(after); else { try { delete VER_SHARE[PREFIX]; } catch (e) { /* 무시 */ } }
     for (const c of cols) {
       // 우리가 알던 번호 바로 다음 번호면 그 사이 다른 사람의 저장이 없었던 것 → 사본을 직접 고침. 아니면 다음에 새로 받음.
-      if (after && cache[c] && loadedVer[c] !== undefined && loadedVer[c] !== null && Number(after[c] || 0) === loadedVer[c] + 1) {
-        const rows = applyOps(await cache[c], ops.filter((o) => o.col === c));
-        cache[c] = Promise.resolve(rows); loadedVer[c] = Number(after[c]); if (!PRIVATE.has(c)) saveLocal(c, loadedVer[c], rows);
-      } else { delete cache[c]; delete loadedVer[c]; }
+      //  (학년도만 받은 사본 'c@학년도'도 같은 방식으로 고침)
+      for (const k of Object.keys(cache).filter((k) => k === c || k.indexOf(c + '@') === 0)) {
+        if (after && loadedVer[k] !== undefined && loadedVer[k] !== null && Number(after[c] || 0) === loadedVer[k] + 1) {
+          const rows = applyOps(await cache[k], ops.filter((o) => o.col === c));
+          cache[k] = Promise.resolve(rows); loadedVer[k] = Number(after[c]); if (!PRIVATE.has(c)) saveLocal(k, loadedVer[k], rows);
+        } else { delete cache[k]; delete loadedVer[k]; }
+      }
     }
     if (cols.indexOf('data_student') >= 0) { try { await refreshStudentStats(); } catch (e) { console.warn('학생 수 갱신 실패', e); } }
   }
@@ -1340,15 +1383,16 @@
   //  - 교시마다 학급 구성이 다르면 같은 학급 구성끼리만 묶습니다.
   async function groupedEvents() {
     const byPeriod = new Map();
-    for (const [source, def] of Object.entries(EV_SOURCES)) {
-      (await getCol(def.col)).forEach((r) => {
+    const lists = await Promise.all(Object.values(EV_SOURCES).map((def) => yearCol(def.col)));   // 네 컬렉션을 동시에(지금 학년도만)
+    Object.entries(EV_SOURCES).forEach(([source, def], si) => {
+      lists[si].forEach((r) => {
         const d = toDate(r[def.d]), cls = str(r[def.c]).trim(); if (!d || !cls) return;
         const per = str(r[def.t]).trim(), name = str(r[def.n]).trim(); const k = source + '|' + ymd(d) + '|' + per + '|' + name;
         let g = byPeriod.get(k); if (!g) { g = { source, date: ymd(d), per, course: name, list: [], low: true }; byPeriod.set(k, g); }
         if (g.list.indexOf(cls) < 0) g.list.push(cls);
         if (!(source === 'add' && r.add_src === 'class')) g.low = false;   // low: 반별 일정 페이지에서 입력한 일정(시간표 배정에서 무시할 수 있음)
       });
-    }
+    });
     const merged = new Map();
     byPeriod.forEach((g) => {
       const cls = g.list.sort(natural); const k = g.source + '|' + g.date + '|' + g.course + '|' + cls.join(',');
@@ -1369,7 +1413,7 @@
         return { success: true, holidays: [...hol.entries()].map(([k, v]) => ({ date: k, name: v })), rawEvents, year: g.year, classCount: g.classNames.length, periods: await basicPeriods() };
       }
       // p09
-      const [hol, add, allGroups] = await Promise.all([getHolidayMap(), getCol('data_add_timetable'), getCfg('course_groups', [])]);
+      const [hol, add, allGroups] = await Promise.all([getHolidayMap(), yearCol('data_add_timetable'), getCfg('course_groups', [])]);
       const sp = yearSpan(g.year); const groups = allGroups.filter((x) => x.year === undefined || x.year === null || Number(x.year) === g.year);   // 범주도 지금 학년도 것만
       const events = add.map((r) => ({ d: toDate(r.add_date), r })).filter((x) => x.d && x.d >= sp.start && x.d <= sp.end)   // 지금 학년도 날짜의 강좌만
         .map((x) => ({ date: ymd(x.d), classNm: str(x.r.add_class), period: str(x.r.add_time), course: str(x.r.add_name).trim() }));
@@ -1394,7 +1438,7 @@
       if (source === 'sub') return { success: false, error: '전담 시간표는 반별 일정에서 수정할 수 없습니다. 전담 시간표 페이지에서 수정해 주세요.' };
       if (source === 'gym') return { success: false, error: '체육 공간 일정은 특별실 시간표 페이지에서 수정해 주세요.' };
       fresh();
-      const rows = await getCol(def.col);
+      const rows = await yearCol(def.col);   // 지금 학년도 자료만(속도)
       const tuples = (d) => { const out = []; if (!d) return out; csvList(d.classes).forEach((c) => csvList(d.periods).forEach((p) => out.push({ date: ymd(toDate(d.date)), cls: c, per: p, name: str(d.course).trim() }))); return out; };
       const key = (t) => [t.date, t.cls, t.per, t.name].join('|');
       const rowKey = (r) => { const d = toDate(r[def.d]); return key({ date: d ? ymd(d) : '', cls: str(r[def.c]).trim(), per: str(r[def.t]).trim(), name: str(r[def.n]).trim() }); };
@@ -1422,7 +1466,7 @@
   SERVER.listCourseNames = async function () {
     if (!hasLevel('admin')) return { success: false, error: '관리자 비밀번호를 먼저 입력해 주세요.' };
     fresh(); const g = await loadGeneral(), sp = yearSpan(g.year); const cnt = {}, low = {};
-    (await getCol('data_add_timetable')).forEach((r) => { const d = toDate(r.add_date), n = str(r.add_name).trim(); if (!d || !n || d < sp.start || d > sp.end) return; cnt[n] = (cnt[n] || 0) + 1; if (r.add_src === 'class') low[n] = (low[n] || 0) + 1; });
+    (await yearCol('data_add_timetable')).forEach((r) => { const d = toDate(r.add_date), n = str(r.add_name).trim(); if (!d || !n || d < sp.start || d > sp.end) return; cnt[n] = (cnt[n] || 0) + 1; if (r.add_src === 'class') low[n] = (low[n] || 0) + 1; });
     return { success: true, names: Object.keys(cnt).sort(natural).map((n) => ({ name: n, count: cnt[n], low: low[n] || 0 })) };
   };
   SERVER.renameCourseNames = async function (oldNames, newName) {
@@ -1432,7 +1476,7 @@
       if (!newName) return { success: false, error: '바꿀 이름을 입력해 주세요.' };
       if (!olds.length) return { success: false, error: '바꿀 일정 이름을 하나 이상 고르세요.' };
       fresh(); const g = await loadGeneral(), sp = yearSpan(g.year);
-      const rows = (await getCol('data_add_timetable')).filter((r) => { const d = toDate(r.add_date); return d && d >= sp.start && d <= sp.end; });
+      const rows = (await yearCol('data_add_timetable')).filter((r) => { const d = toDate(r.add_date); return d && d >= sp.start && d <= sp.end; });
       const seen = new Set(), ops = []; let changed = 0, merged = 0;
       const k = (r, n) => { const d = toDate(r.add_date); return [ymd(d), str(r.add_class).trim(), str(r.add_time).trim(), n].join('|'); };
       rows.filter((r) => str(r.add_name).trim() === newName).forEach((r) => seen.add(k(r, newName)));   // 이미 새 이름인 일정
