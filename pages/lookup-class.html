@@ -4,12 +4,12 @@
   <script>
 window.__escA = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 window.__GP_PAGE__ = 'p08';</script>
-  <script src="../assets/js/fb-boot.js?v=20261224e"></script>
+  <script src="../assets/js/fb-boot.js?v=20261224f"></script>
   
-  <link rel="stylesheet" href="../assets/css/tw-base.css?v=20261224e">
-  <script src="../assets/js/gp-icons.js?v=20261224e"></script>
-  <script src="../assets/js/firebase-config.js?v=20261224e"></script>
-  <script src="../assets/js/gas-shim.js?v=20261224e"></script>
+  <link rel="stylesheet" href="../assets/css/tw-base.css?v=20261224f">
+  <script src="../assets/js/gp-icons.js?v=20261224f"></script>
+  <script src="../assets/js/firebase-config.js?v=20261224f"></script>
+  <script src="../assets/js/gas-shim.js?v=20261224f"></script>
 
     <meta charset="UTF-8">
     <title>반별 일정</title>
@@ -50,7 +50,7 @@ window.__GP_PAGE__ = 'p08';</script>
             display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 1000; 
         }
     </style>
-  <link rel="stylesheet" href="../assets/css/tw-util.css?v=20261224e">
+  <link rel="stylesheet" href="../assets/css/tw-util.css?v=20261224f">
 </head>
 <body class="text-gray-800 pb-10">
 
@@ -661,21 +661,29 @@ window.__GP_PAGE__ = 'p08';</script>
             const dupHtml = dupes.length ? '<div class="space-y-2"><p class="font-bold text-red-600">⚠️ 중복 일정이 아닌지 확인해 주세요</p>' +
                 '<p class="text-xs text-gray-500">같은 날·같은 교시에 비슷한 일정이 있어요.</p><ul class="space-y-1">' +
                 dupes.map(d => '<li class="px-3 py-2 bg-amber-50 border border-amber-200 rounded text-sm"><b>' + escT(d.classes) + '</b> ' + escT(d.periods) + ' · ' + escT(d.course) + '</li>').join('') + '</ul></div>' : '';
-            // 이름 변경 추천: [변경하기 (추천 이름)] … [변경하지 않음 (입력한 이름)] 단추
-            const rbtn = 'w-full flex items-center gap-2 px-3 py-2 rounded border text-sm text-left';
-            const renHtml = ren.length ? '<div class="space-y-2"><p class="font-bold text-gray-800">✏️ 비슷한 이름이 있습니다. 다음 이름으로 변경하시겠습니까?</p><div class="space-y-1.5">' +
-                ren.map((r, i) => '<button type="button" data-ren="' + i + '" class="' + rbtn + ' bg-blue-600 border-blue-600 text-white hover:bg-blue-700"><span class="flex-1"><b>변경하기</b> (' + escT(r.name) + ')</span><span class="text-xs opacity-80">' + r.n + '번 쓰임 · ' + (r.score >= 100 ? '거의 같은 이름' : r.score + '% 비슷') + '</span></button>').join('') +
-                '<button type="button" data-ren="-1" class="' + rbtn + ' bg-white border-gray-300 text-gray-700 hover:bg-gray-50"><span class="flex-1"><b>변경하지 않음</b> (' + escT(nd.course) + ')</span></button>' +
-                '</div></div>' : '';
+            // 이름 변경 추천: 변경하기 (추천 이름) / 변경하지 않음 (입력한 이름) 중 고르고 [취소] [적용]
+            const opt = (v, label, on) => '<li><label class="flex items-center gap-2 px-3 py-2 rounded border text-sm cursor-pointer" data-opt>' +
+                '<input type="radio" name="gpRen" value="' + v + '"' + (on ? ' checked' : '') + '><span>' + label + '</span></label></li>';
+            const renHtml = ren.length ? '<div class="space-y-2" data-rensec><p class="font-bold text-gray-800">✏️ 비슷한 이름이 있습니다. 다음 이름으로 변경하시겠습니까?</p>' +
+                '<p class="text-xs text-gray-500">입력한 이름과 비슷한 이름이 이미 쓰이고 있어요.</p><ul class="space-y-1">' +
+                ren.map((r, i) => opt(i, '<b>변경하기</b> (' + escT(r.name) + ')', i === 0)).join('') +
+                opt(-1, '<b>변경하지 않음</b> (' + escT(nd.course) + ')', false) + '</ul>' +
+                '<div class="flex justify-end gap-2 pt-1"><button type="button" data-rbtn="cancel" class="px-4 py-2 rounded bg-gray-100 text-sm font-semibold">취소</button><button type="button" data-rbtn="apply" class="px-4 py-2 rounded bg-blue-600 text-white text-sm font-semibold">적용</button></div>' +
+                '<p class="text-xs text-emerald-700 text-right hidden" data-applied></p></div>' : '';
             const dupBtns = dupes.length ? '<div class="flex justify-end gap-2" data-dupbtns><button type="button" data-act="cancel" class="px-4 py-2 rounded bg-gray-100 text-sm font-semibold">취소</button><button type="button" data-act="add" class="px-4 py-2 rounded bg-green-600 text-white text-sm font-semibold">' + (old ? '저장하기' : '추가하기') + '</button></div>' : '';
-            const lockNote = ren.length && dupes.length ? '<p class="text-xs text-gray-400 text-right" data-locknote>위에서 이름 변경 여부를 먼저 골라 주세요.</p>' : '';
-            ov.innerHTML = '<div class="bg-white rounded-xl p-5 w-full max-w-md shadow-xl space-y-4" role="dialog" aria-modal="true">' + renHtml + (dupHtml && renHtml ? '<hr>' : '') + dupHtml + lockNote + dupBtns + '</div>';
+            const lockNote = ren.length && dupes.length ? '<p class="text-xs text-gray-400 text-right" data-locknote>위에서 이름 변경을 먼저 [적용]해 주세요.</p>' : '';
+            const dupSec = dupHtml ? '<div class="space-y-2">' + dupHtml + lockNote + dupBtns + '</div>' : '';
+            ov.innerHTML = '<div class="bg-white rounded-xl p-5 w-full max-w-md shadow-xl space-y-4" role="dialog" aria-modal="true">' + renHtml + (dupHtml && renHtml ? '<hr>' : '') + dupSec + '</div>';
             document.body.appendChild(ov);
             const done = () => ov.remove();
-            const setDupLock = (locked) => ov.querySelectorAll('[data-act]').forEach(b => { b.disabled = locked; b.style.opacity = locked ? .4 : 1; b.style.cursor = locked ? 'not-allowed' : ''; });
-            if (ren.length && dupes.length) setDupLock(true);   // 이름 변경 단추를 먼저 눌러야 아래 단추를 누를 수 있음
-            ov.querySelectorAll('[data-ren]').forEach(b => b.onclick = () => {
-                const i = +b.dataset.ren;
+            const paint = () => ov.querySelectorAll('[data-opt]').forEach(l => { const on = l.querySelector('input').checked; l.className = 'flex items-center gap-2 px-3 py-2 rounded border text-sm cursor-pointer ' + (on ? 'bg-blue-50 border-blue-300' : 'bg-white border-gray-200'); });
+            ov.querySelectorAll('input[name="gpRen"]').forEach(r => r.onchange = paint); paint();
+            const lock = (sel, locked) => ov.querySelectorAll(sel).forEach(b => { b.disabled = locked; b.style.opacity = locked ? .4 : 1; b.style.cursor = locked ? 'not-allowed' : ''; });
+            if (ren.length && dupes.length) lock('[data-act]', true);   // 이름 변경을 먼저 [적용]해야 아래 단추를 누를 수 있음
+            ov.querySelectorAll('[data-rbtn]').forEach(b => b.onclick = () => {
+                if (b.disabled) return;
+                if (b.dataset.rbtn === 'cancel') { done(); return; }   // 일정 입력 창으로 돌아감
+                const r = ov.querySelector('input[name="gpRen"]:checked'), i = r ? +r.value : -1;
                 if (i >= 0) { nd.course = ren[i].name; document.getElementById('modal-form-course').value = ren[i].name; }
                 if (!dupes.length) {                                   // 이름 변경만 뜬 경우: 바로 진행
                     done();
@@ -683,18 +691,20 @@ window.__GP_PAGE__ = 'p08';</script>
                     else save();
                     return;
                 }
-                // 둘 다 뜬 경우: 고른 단추를 표시하고 아래 중복 확인 단추를 풀어 줌
-                ov.querySelectorAll('[data-ren]').forEach(x => { x.style.outline = x === b ? '3px solid #f59e0b' : ''; x.style.outlineOffset = '2px'; x.style.opacity = x === b ? 1 : .55; });
-                const ln = ov.querySelector('[data-locknote]'); if (ln) ln.textContent = '✔ ' + (i >= 0 ? '"' + ren[i].name + '"(으)로 바꿔서' : '"' + nd.course + '" 그대로') + ' 진행해요. 이제 아래 단추를 눌러 주세요.';
-                setDupLock(false);
+                // 둘 다 뜬 경우: 이름 쪽을 잠그고 아래 중복 확인 단추를 풀어 줌
+                lock('[data-rbtn], input[name="gpRen"]', true);
+                const ap = ov.querySelector('[data-applied]'); ap.classList.remove('hidden');
+                ap.textContent = '✔ ' + (i >= 0 ? '"' + ren[i].name + '"(으)로 바꿨어요.' : '"' + nd.course + '" 그대로 둬요.');
+                const ln = ov.querySelector('[data-locknote]'); if (ln) ln.remove();
+                lock('[data-act]', false);
                 const add = ov.querySelector('[data-act="add"]'); if (add) add.focus();
             });
             ov.querySelectorAll('[data-act]').forEach(b => b.onclick = () => {
                 if (b.disabled) return;
-                if (b.dataset.act === 'cancel') { done(); return; }   // 일정 추가 창으로 돌아감 (이름을 바꿨다면 바뀐 이름이 입력 칸에 남음)
+                if (b.dataset.act === 'cancel') { done(); return; }   // 일정 입력 창으로 돌아감 (이름을 바꿨다면 바뀐 이름이 입력 칸에 남음)
                 if (b.dataset.act === 'add') { done(); save(); }
             });
-            const first = ov.querySelector('[data-ren], [data-act="add"]'); if (first) first.focus();
+            const first = ov.querySelector('[data-rbtn="apply"], [data-act="add"]'); if (first) first.focus();
         }
 
         function executeDelete(eventObj) {
@@ -719,9 +729,9 @@ window.__GP_PAGE__ = 'p08';</script>
 
         function showLoading(show) { document.getElementById('loading').style.display = show ? 'flex' : 'none'; }
     </script>
-<script src="../assets/js/today-scroll.js?v=20261224e"></script>
-<script src="../assets/js/xlsx-lite.js?v=20261224e"></script>
-<script src="../assets/js/gsheet-export.js?v=20261224e"></script>
+<script src="../assets/js/today-scroll.js?v=20261224f"></script>
+<script src="../assets/js/xlsx-lite.js?v=20261224f"></script>
+<script src="../assets/js/gsheet-export.js?v=20261224f"></script>
 <script>
 // ======================= 내보내기 (엑셀 / 구글 스프레드시트) — 강좌별 시간표 조회와 같은 3시트 =======================
 //  시트1 달력(화면 모양) · 시트2 목록(날짜/반/교시/강좌이름) · 시트3 주간 시간표(주·기간 × 요일·교시, 칸에는 일정 이름)
