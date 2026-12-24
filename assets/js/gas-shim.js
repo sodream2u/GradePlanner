@@ -154,21 +154,17 @@
     return p.then(async (rows) => { const y = (await loadGeneral()).year; return rows.filter((r) => r._year === undefined || r._year === null || Number(r._year) === y); });
   }
   const yearSpan = (y) => ({ start: new Date(y, 1, 1), end: new Date(y + 1, 2, 0, 23, 59, 59) });   // 학년도: 2월 1일 ~ 다음 해 2월 말일
-  const colStat = {};   // 재기용: 컬렉션마다 어디서 받았는지(메모리/기기/서버)·몇 건·몇 초
-  const EV_SOURCES_LIST = ['data_add_timetable', 'data_sub_timetable', 'data_gym_timetable', 'data_room_timetable'];
   function rawCol(name, force) {
     if (!force && checking) return checking.then(() => rawCol(name, force));   // 변경 번호 확인이 끝난 뒤 읽음
-    if (!force && cache[name]) { if (!colStat[name] || colStat[name].indexOf('(메모리)') < 0) colStat[name] = (colStat[name] || '') + ' (메모리)'; return cache[name]; }
+    if (!force && cache[name]) return cache[name];
     if (PRIVATE.has(name)) return (cache[name] = gate.then(() => fetchCol(name)).catch((e) => { delete cache[name]; throw e; }));   // 보호 자료: 로그인 뒤에만, 기기에 사본을 남기지 않음
     cache[name] = (async () => {
       const vers = force ? null : await getVersions();
       const want = vers ? Number(vers[name] || 0) : null;
       if (vers) {
-        const loc = readLocal(name); if (loc && Number(loc.v) === want && Date.now() - loc.t < CACHE_TTL) { loadedVer[name] = want; colStat[name] = '기기 사본 ' + loc.rows.length + '건'; return safeVal(loc.rows); }
+        const loc = readLocal(name); if (loc && Number(loc.v) === want && Date.now() - loc.t < CACHE_TTL) { loadedVer[name] = want; return safeVal(loc.rows); }
       }
-      const ts = Date.now();
       const rows = await fetchCol(name);
-      colStat[name] = '서버 ' + rows.length + '건 ' + ((Date.now() - ts) / 1000).toFixed(1) + '초';
       loadedVer[name] = want; if (want !== null) saveLocal(name, want, rows);
       return rows;
     })();
@@ -1365,17 +1361,13 @@
     return [...merged.values()].map((m) => ({ date: m.date, classes: m.classes, periods: m.pers.sort(natural).join(', '), course: m.course, source: m.source, low: m.low }));
   }
   SERVER.getAllData = async function (isRefresh) {
-    const page = (window.__GP_PAGE__ || ''), t0 = Date.now();
+    const page = (window.__GP_PAGE__ || '');
     try {
       if (isRefresh) fresh();
       const g = await generalCfg();
       if (page === 'p08') {
-        // 어디서 시간이 걸리는지 재기(반별 일정 화면 아래에 잠깐 표시)
-        const T = { cfg: Date.now() - t0 }, t1 = Date.now();
-        const [hol, rawEvents] = await Promise.all([getHolidayMap().then((x) => { T.hol = Date.now() - t1; return x; }), groupedEvents().then((x) => { T.ev = Date.now() - t1; return x; })]);
-        const t2 = Date.now(); const periods = await basicPeriods(); T.per = Date.now() - t2;
-        T.cols = {}; EV_SOURCES_LIST.forEach((c) => { T.cols[c] = colStat[c] || ''; });
-        return { success: true, holidays: [...hol.entries()].map(([k, v]) => ({ date: k, name: v })), rawEvents, year: g.year, classCount: g.classNames.length, periods, _t: T };
+        const [hol, rawEvents, periods] = await Promise.all([getHolidayMap(), groupedEvents(), basicPeriods()]);
+        return { success: true, holidays: [...hol.entries()].map(([k, v]) => ({ date: k, name: v })), rawEvents, year: g.year, classCount: g.classNames.length, periods };
       }
       // p09
       const [hol, add, allGroups] = await Promise.all([getHolidayMap(), getCol('data_add_timetable'), getCfg('course_groups', [])]);
