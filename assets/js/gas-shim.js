@@ -1344,15 +1344,16 @@
   //  - 교시마다 학급 구성이 다르면 같은 학급 구성끼리만 묶습니다.
   async function groupedEvents() {
     const byPeriod = new Map();
-    for (const [source, def] of Object.entries(EV_SOURCES)) {
-      (await getCol(def.col)).forEach((r) => {
+    const lists = await Promise.all(Object.values(EV_SOURCES).map((def) => getCol(def.col)));   // 네 종류를 차례로가 아니라 동시에 받음
+    Object.entries(EV_SOURCES).forEach(([source, def], si) => {
+      lists[si].forEach((r) => {
         const d = toDate(r[def.d]), cls = str(r[def.c]).trim(); if (!d || !cls) return;
         const per = str(r[def.t]).trim(), name = str(r[def.n]).trim(); const k = source + '|' + ymd(d) + '|' + per + '|' + name;
         let g = byPeriod.get(k); if (!g) { g = { source, date: ymd(d), per, course: name, list: [], low: true }; byPeriod.set(k, g); }
         if (g.list.indexOf(cls) < 0) g.list.push(cls);
         if (!(source === 'add' && r.add_src === 'class')) g.low = false;   // low: 반별 일정 페이지에서 입력한 일정(시간표 배정에서 무시할 수 있음)
       });
-    }
+    });
     const merged = new Map();
     byPeriod.forEach((g) => {
       const cls = g.list.sort(natural); const k = g.source + '|' + g.date + '|' + g.course + '|' + cls.join(',');
