@@ -4,12 +4,12 @@
   <script>
 window.__escA = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 window.__GP_PAGE__ = 'p08';</script>
-  <script src="../assets/js/fb-boot.js?v=20261223k"></script>
+  <script src="../assets/js/fb-boot.js?v=20261224a"></script>
   
-  <link rel="stylesheet" href="../assets/css/tw-base.css?v=20261223k">
-  <script src="../assets/js/gp-icons.js?v=20261223k"></script>
-  <script src="../assets/js/firebase-config.js?v=20261223k"></script>
-  <script src="../assets/js/gas-shim.js?v=20261223k"></script>
+  <link rel="stylesheet" href="../assets/css/tw-base.css?v=20261224a">
+  <script src="../assets/js/gp-icons.js?v=20261224a"></script>
+  <script src="../assets/js/firebase-config.js?v=20261224a"></script>
+  <script src="../assets/js/gas-shim.js?v=20261224a"></script>
 
     <meta charset="UTF-8">
     <title>반별 일정</title>
@@ -50,7 +50,7 @@ window.__GP_PAGE__ = 'p08';</script>
             display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 1000; 
         }
     </style>
-  <link rel="stylesheet" href="../assets/css/tw-util.css?v=20261223k">
+  <link rel="stylesheet" href="../assets/css/tw-util.css?v=20261224a">
 </head>
 <body class="text-gray-800 pb-10">
 
@@ -595,8 +595,83 @@ window.__GP_PAGE__ = 'p08';</script>
             if(!courseVal) return alert("강좌명을 입력해주세요.");
 
             const newData = { date: dateVal, classes: selectedClasses.join(', '), periods: selectedPeriods.join(', '), course: courseVal, source: currentSelectedOldData ? currentSelectedOldData.source : 'add', important: document.getElementById('modal-form-imp').checked };
-            if (currentSelectedOldData) callBackendModify('edit', currentSelectedOldData, newData);
-            else callBackendModify('add', null, newData);
+            if (currentSelectedOldData) { callBackendModify('edit', currentSelectedOldData, newData); return; }
+            // 새 일정: 같은 때 비슷한 일정(중복 확인) · 비슷한 이름(이름 바꾸기 추천)을 먼저 살펴봄
+            checkBeforeAdd(newData, false);
+        }
+
+        // ── 일정 추가 전 확인 ──
+        // 비슷한 정도: 글자 '두 개씩 붙은 묶음'(스파·파이·이크…)이 얼마나 겹치는지로 셈 (띄어쓰기·괄호 같은 기호·대소문자 무시)
+        //  → 글자 순서가 다르면(스파이크 ↔ 크파이스) 묶음이 거의 안 겹쳐서 비슷하지 않은 것으로 봄
+        function nameNorm(t) { return String(t || '').replace(/[^\p{L}\p{N}]/gu, '').toLowerCase(); }
+        function nameSim(a, b) {
+            a = nameNorm(a); b = nameNorm(b);
+            if (!a || !b) return 0;
+            if (a === b) return 100;
+            if (a.length < 2 || b.length < 2) return 0;
+            const grams = (t) => { const m = new Map(); for (let i = 0; i < t.length - 1; i++) { const g = t.substr(i, 2); m.set(g, (m.get(g) || 0) + 1); } return m; };
+            const ga = grams(a), gb = grams(b); let common = 0;
+            ga.forEach((n, g) => { common += Math.min(n, gb.get(g) || 0); });
+            return Math.floor(200 * common / ((a.length - 1) + (b.length - 1)));   // % 는 버림
+        }
+        function periodNums(str) { return periodList.filter(p => isPeriodMatch(str, p)); }
+        function periodText(nums) {
+            if (!nums.length) return '';
+            const run = nums.every((n, i) => i === 0 || n === nums[i - 1] + 1);
+            return run && nums.length > 1 ? pName(nums[0]) + '~' + pName(nums[nums.length - 1]) : nums.map(pName).join(', ');
+        }
+        function findDupes(nd) {
+            const mine = periodNums(nd.periods), seen = new Set(), out = [];
+            globalRawEvents.forEach(e => {
+                if (e.date !== nd.date || !e.course) return;
+                const ps = periodNums(e.periods);
+                if (!ps.some(p => mine.includes(p))) return;          // 교시가 하나라도 겹쳐야 함
+                if (nameSim(e.course, nd.course) < 50) return;
+                const k = e.classes + '|' + e.periods + '|' + e.course; if (seen.has(k)) return; seen.add(k);
+                out.push({ classes: e.classes, periods: periodText(ps), course: e.course });
+            });
+            return out;
+        }
+        function findRenames(course) {
+            const raw = String(course).trim(), cnt = new Map();
+            globalRawEvents.forEach(e => { const c = String(e.course || '').trim(); if (c) cnt.set(c, (cnt.get(c) || 0) + 1); });
+            if (cnt.has(raw)) return [];                                // 이미 있는 이름 그대로면 추천하지 않음
+            const list = [];
+            cnt.forEach((n, c) => { const sc = nameSim(raw, c); if (sc >= 50) list.push({ name: c, score: sc, n }); });
+            list.sort((x, y) => y.score - x.score || y.n - x.n);
+            return list.slice(0, 3);
+        }
+        function escT(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+        function checkBeforeAdd(nd, skipRename) {
+            const dupes = findDupes(nd), ren = skipRename ? [] : findRenames(nd.course);
+            if (!dupes.length && !ren.length) { callBackendModify('add', null, nd); return; }
+            const ov = document.createElement('div');
+            ov.className = 'fixed inset-0 bg-black bg-opacity-40 flex justify-center items-center p-4'; ov.style.zIndex = 60;
+            const dupHtml = dupes.length ? '<div class="space-y-2"><p class="font-bold text-gray-800">⚠️ 중복 일정이 아닌지 확인해 주세요</p>' +
+                '<p class="text-xs text-gray-500">같은 날·같은 교시에 비슷한 일정이 있어요.</p><ul class="space-y-1">' +
+                dupes.map(d => '<li class="px-3 py-2 bg-amber-50 border border-amber-200 rounded text-sm"><b>' + escT(d.classes) + '</b> ' + escT(d.periods) + ' · ' + escT(d.course) + '</li>').join('') + '</ul></div>' : '';
+            const renHtml = ren.length ? '<div class="space-y-2"><p class="font-bold text-gray-800">✏️ 비슷한 이름이 있습니다. 다음 이름으로 변경하시겠습니까?</p>' +
+                '<p class="text-xs text-gray-500">입력한 이름: <b>' + escT(nd.course) + '</b></p><div class="space-y-1">' +
+                ren.map((r, i) => '<label class="flex items-center gap-2 px-3 py-2 bg-blue-50 border border-blue-200 rounded text-sm cursor-pointer"><input type="radio" name="gpRen" value="' + i + '"' + (i === 0 ? ' checked' : '') + '><b class="flex-1">' + escT(r.name) + '</b><span class="text-xs text-gray-400">' + (r.score >= 100 ? '띄어쓰기·기호만 달라요' : r.score + '% 비슷') + '</span></label>').join('') +
+                (dupes.length ? '<label class="flex items-center gap-2 px-3 py-2 border border-gray-200 rounded text-sm cursor-pointer"><input type="radio" name="gpRen" value="-1"><span>이름 바꾸지 않고 그대로 (' + escT(nd.course) + ')</span></label>' : '') +
+                '</div></div>' : '';
+            let btns;
+            if (dupes.length) btns = '<button type="button" data-act="cancel" class="px-4 py-2 rounded bg-gray-100 text-sm font-semibold">취소</button><button type="button" data-act="add" class="px-4 py-2 rounded bg-green-600 text-white text-sm font-semibold">추가하기</button>';
+            else btns = '<button type="button" data-act="ignore" class="px-4 py-2 rounded bg-gray-100 text-sm font-semibold">무시하기</button><button type="button" data-act="rename" class="px-4 py-2 rounded bg-blue-600 text-white text-sm font-semibold">변경하기</button>';
+            ov.innerHTML = '<div class="bg-white rounded-xl p-5 w-full max-w-md shadow-xl space-y-4" role="dialog" aria-modal="true">' + dupHtml + (dupHtml && renHtml ? '<hr>' : '') + renHtml +
+                '<div class="flex justify-end gap-2">' + btns + '</div></div>';
+            document.body.appendChild(ov);
+            const pick = () => { const r = ov.querySelector('input[name="gpRen"]:checked'); const i = r ? +r.value : -1; return i >= 0 ? ren[i].name : null; };
+            const done = () => ov.remove();
+            const rename = (nm) => { if (!nm) return; nd.course = nm; document.getElementById('modal-form-course').value = nm; };
+            ov.querySelectorAll('[data-act]').forEach(b => b.onclick = () => {
+                const act = b.dataset.act;
+                if (act === 'cancel') { done(); return; }                             // 일정 추가 창으로 돌아감
+                if (act === 'add') { if (ren.length) rename(pick()); done(); callBackendModify('add', null, nd); return; }
+                if (act === 'ignore') { done(); callBackendModify('add', null, nd); return; }
+                if (act === 'rename') { rename(pick()); done(); checkBeforeAdd(nd, true); }  // 바꾼 이름으로 같은 때 겹치는지 한 번 더 살펴봄
+            });
+            const first = ov.querySelector('[data-act="add"], [data-act="rename"]'); if (first) first.focus();
         }
 
         function executeDelete(eventObj) {
@@ -621,9 +696,9 @@ window.__GP_PAGE__ = 'p08';</script>
 
         function showLoading(show) { document.getElementById('loading').style.display = show ? 'flex' : 'none'; }
     </script>
-<script src="../assets/js/today-scroll.js?v=20261223k"></script>
-<script src="../assets/js/xlsx-lite.js?v=20261223k"></script>
-<script src="../assets/js/gsheet-export.js?v=20261223k"></script>
+<script src="../assets/js/today-scroll.js?v=20261224a"></script>
+<script src="../assets/js/xlsx-lite.js?v=20261224a"></script>
+<script src="../assets/js/gsheet-export.js?v=20261224a"></script>
 <script>
 // ======================= 내보내기 (엑셀 / 구글 스프레드시트) — 강좌별 시간표 조회와 같은 3시트 =======================
 //  시트1 달력(화면 모양) · 시트2 목록(날짜/반/교시/강좌이름) · 시트3 주간 시간표(주·기간 × 요일·교시, 칸에는 일정 이름)
