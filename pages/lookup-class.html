@@ -4,12 +4,12 @@
   <script>
 window.__escA = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 window.__GP_PAGE__ = 'p08';</script>
-  <script src="../assets/js/fb-boot.js?v=20261224m"></script>
+  <script src="../assets/js/fb-boot.js?v=20261224n"></script>
   
-  <link rel="stylesheet" href="../assets/css/tw-base.css?v=20261224m">
-  <script src="../assets/js/gp-icons.js?v=20261224m"></script>
-  <script src="../assets/js/firebase-config.js?v=20261224m"></script>
-  <script src="../assets/js/gas-shim.js?v=20261224m"></script>
+  <link rel="stylesheet" href="../assets/css/tw-base.css?v=20261224n">
+  <script src="../assets/js/gp-icons.js?v=20261224n"></script>
+  <script src="../assets/js/firebase-config.js?v=20261224n"></script>
+  <script src="../assets/js/gas-shim.js?v=20261224n"></script>
 
     <meta charset="UTF-8">
     <title>반별 일정</title>
@@ -50,7 +50,7 @@ window.__GP_PAGE__ = 'p08';</script>
             display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 1000; 
         }
     </style>
-  <link rel="stylesheet" href="../assets/css/tw-util.css?v=20261224m">
+  <link rel="stylesheet" href="../assets/css/tw-util.css?v=20261224n">
 </head>
 <body class="text-gray-800 pb-10">
 
@@ -655,33 +655,10 @@ window.__GP_PAGE__ = 'p08';</script>
             list.sort((x, y) => y.n - x.n || y.score - x.score);   // 가장 많이 쓰는 이름부터
             return list.slice(0, 3);
         }
-        // (임시 진단) 중복 일정이 안 잡힐 때 어느 조건에서 빠졌는지 왼쪽 아래 검은 상자로 30초 표시. 원인을 찾으면 지움.
-        function dupDiag(nd, old) {
-            try {
-                const mine = periodNums(nd.periods), L = [];
-                L.push('🔎 중복 확인 진단 (눌러서 닫기)');
-                L.push('입력: 날짜[' + nd.date + '] 교시[' + nd.periods + ']→' + JSON.stringify(mine) + ' 이름[' + nd.course + ']');
-                L.push('교시목록 ' + JSON.stringify(periodList) + ' 이름 ' + JSON.stringify(window.__PN || []) + ' / 전체 일정 ' + globalRawEvents.length + '개');
-                const sameDay = globalRawEvents.filter(e => e.date === nd.date);
-                L.push('같은 날짜 일정: ' + sameDay.length + '개');
-                if (!sameDay.length) {
-                    const near = globalRawEvents.filter(e => String(e.date).slice(5) === String(nd.date).slice(5) || String(e.date).indexOf(String(nd.date).slice(5)) >= 0).slice(0, 3);
-                    L.push('  날짜 표기 예: ' + globalRawEvents.slice(0, 3).map(e => JSON.stringify(e.date)).join(', ') + (near.length ? ' / 비슷한 날짜: ' + near.map(e => JSON.stringify(e.date)).join(', ') : ''));
-                }
-                sameDay.slice(0, 8).forEach(e => {
-                    const ps = periodNums(e.periods), ov = ps.some(p => mine.includes(p)), sim = nameSim(e.course, nd.course), me = sameEv(e, old);
-                    L.push('  · [' + e.classes + '] 교시[' + e.periods + ']→' + JSON.stringify(ps) + (ov ? ' 겹침O' : ' 겹침X') + ' [' + e.course + '] 비슷 ' + sim + '%' + (me ? ' (수정 중인 일정)' : '') + ' 출처 ' + e.source);
-                });
-                let n = document.getElementById('gpDupDiag');
-                if (!n) { n = document.createElement('div'); n.id = 'gpDupDiag'; n.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:90;max-width:min(640px,calc(100vw - 16px));max-height:60vh;overflow:auto;background:#0f172a;color:#e2e8f0;font:12px/1.5 monospace;padding:8px 10px;border-radius:10px;opacity:.94;white-space:pre-wrap;cursor:pointer'; n.onclick = () => n.remove(); document.body.appendChild(n); }
-                n.textContent = L.join('\n'); clearTimeout(n._t); n._t = setTimeout(() => n.remove(), 30000);
-            } catch (e) { /* 무시 */ }
-        }
         function escT(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
         function checkBeforeAdd(nd, skipRename, old) {
             const save = () => old ? callBackendModify('edit', old, nd) : callBackendModify('add', null, nd);
             const dupes = findDupes(nd, old), ren = skipRename ? [] : findRenames(nd.course);
-            if (!dupes.length) dupDiag(nd, old);   // (임시) 중복 확인이 왜 안 걸렸는지 화면 아래에 표시
             if (!dupes.length && !ren.length) { save(); return; }
             const ov = document.createElement('div');
             ov.className = 'fixed inset-0 bg-black bg-opacity-40 flex justify-center items-center p-4'; ov.style.zIndex = 60;
@@ -781,9 +758,9 @@ window.__GP_PAGE__ = 'p08';</script>
 
         function showLoading(show) { document.getElementById('loading').style.display = show ? 'flex' : 'none'; }
     </script>
-<script src="../assets/js/today-scroll.js?v=20261224m"></script>
-<script src="../assets/js/xlsx-lite.js?v=20261224m"></script>
-<script src="../assets/js/gsheet-export.js?v=20261224m"></script>
+<script src="../assets/js/today-scroll.js?v=20261224n"></script>
+<script src="../assets/js/xlsx-lite.js?v=20261224n"></script>
+<script src="../assets/js/gsheet-export.js?v=20261224n"></script>
 <script>
 // ======================= 내보내기 (엑셀 / 구글 스프레드시트) — 강좌별 시간표 조회와 같은 3시트 =======================
 //  시트1 달력(화면 모양) · 시트2 목록(날짜/반/교시/강좌이름) · 시트3 주간 시간표(주·기간 × 요일·교시, 칸에는 일정 이름)
