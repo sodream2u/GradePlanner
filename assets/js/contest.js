@@ -480,14 +480,11 @@ const SPORTS = [[/축구|풋살|킥볼|발야구/, '⚽'], [/농구/, '🏀'], [
   [/보드게임|윷|주사위|카드/, '🎲'], [/퀴즈|골든벨|도전/, '❓'], [/노래|합창|음악/, '🎵'], [/그림|미술/, '🎨'], [/줄|공기|딱지|제기/, '🪀'], [/게임|e스포츠|이스포츠/, '🎮']];
 const sportIcon = (name) => { const t = String(name || ''); for (const [re, ic] of SPORTS) if (re.test(t)) return ic; return '🏆'; };
 const icOf = (x) => (x && x.icon) || sportIcon(x && x.name);
-/* 그림 아이콘: 이모지가 없는 종목은 '@이름'으로 저장하고 그림(SVG)으로 그림. 피구공 = 빨간 고무공 */
-const IC_SVG = {
-  '@dodge': '<svg viewBox="0 0 64 64" aria-hidden="true"><defs><radialGradient id="czDg" cx="38%" cy="32%" r="70%"><stop offset="0" stop-color="#ff8a7a"/><stop offset=".55" stop-color="#e53935"/><stop offset="1" stop-color="#9f1d1d"/></radialGradient></defs>'
-    + '<circle cx="32" cy="32" r="29" fill="url(#czDg)" stroke="#7f1d1d" stroke-width="1.5"/>'
-    + '<path d="M6 26c10 5 42 5 52 0M6 38c10-5 42-5 52 0" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="3" stroke-linecap="round"/>'
-    + '<ellipse cx="23" cy="16" rx="8" ry="4" fill="#fff" fill-opacity=".45" transform="rotate(-25 23 16)"/></svg>' };
-const IC_NAME = { '@dodge': '피구공' };
-const icEl = (ic) => { if (!IC_SVG[ic]) return ic; const sp = document.createElement('span'); sp.className = 'cz-icsvg'; sp.title = IC_NAME[ic] || ''; sp.innerHTML = IC_SVG[ic]; return sp; };
+/* 그림 아이콘: 이모지가 없는 종목은 '@이름'으로 저장하고 그림 파일로 보여 줌 */
+const IC_IMG = { '@dodge': 'dodgeball.png', '@volley': 'volleyball.png', '🏐': 'volleyball.png' };   // 이모지가 없거나 바꾼 종목은 그림 파일 (assets/img)
+const IC_SVG = IC_IMG;   // 아래 코드에서 '그림 아이콘인지' 확인할 때 같이 씀
+const IC_NAME = { '@dodge': '피구공', '@volley': '배구공', '🏐': '배구공' };
+const icEl = (ic) => { if (!IC_IMG[ic]) return ic; const im = document.createElement('img'); im.className = 'cz-icsvg'; im.alt = im.title = IC_NAME[ic] || ''; im.src = '../assets/img/' + IC_IMG[ic] + '?v=20261224v'; im.draggable = false; return im; };
 const ICON_PICKS = ['⚽', '🏀', '🏐', '@dodge', '⚾', '🏸', '🏓', '🎾', '🏃', '🪢', '🥏', '🏉', '🏑', '🎳', '⛳', '🥌', '🤼', '🥋', '♟️', '🎲', '❓', '🎯', '🏊', '🚴', '🏆'];
 const RUN_KIND = (ic) => /🏃|🏊|🚴|🤾|🤼|⛷️|⛸️/.test(ic) ? 'hop' : /🏆|❓|🎵|🎨|🎮|♟️|🎯/.test(ic) ? 'sway' : 'roll';
 const bar = (pct, ic) => h('span', { class: 'cz-bar' + (ic ? ' has-run' : '') }, h('i', { style: `width:${pct}%` }),
