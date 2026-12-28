@@ -1411,7 +1411,13 @@ function compView(c, redraw) {
   // 경기 한 줄
   const schedBtn = (x) => h('button', { type: 'button', class: 'cz-schedbtn' + (x.date || x.period || x.place ? ' on' : ''), title: x.date || x.period || x.place ? '일정 고치기' : `일정 등록 (날짜·교시·${placeWord(c)})`, onclick: (e) => { e.stopPropagation(); schedDialog(c, x, nm, upd); } }, x.date || x.period || x.place ? '✏️' : '📅 일정 등록');
   const selOn = C.selFor === c.id;
-  const togSel = (x) => { if (C.sel.has(x.key)) C.sel.delete(x.key); else C.sel.add(x.key); redraw(); };
+  const togSel = (x) => { if (C.sel.has(x.key)) C.sel.delete(x.key); else C.sel.add(x.key); syncSel(); };
+  // 체크할 때 화면 전체를 다시 그리지 않고(맨 위로 튀지 않게) 체크 칸·개수·단추만 바꿈
+  const syncSel = () => {
+    document.querySelectorAll('.cz-mrow[data-key]').forEach((r) => { const on = C.sel.has(r.dataset.key), ck = r.querySelector('.cz-selck'); if (ck) ck.checked = on; r.classList.toggle('sel', on); });
+    const cnt = document.querySelector('.cz-bulk-cnt'); if (cnt) cnt.textContent = `고른 경기 ${C.sel.size}개`;
+    document.querySelectorAll('.cz-bulk-need').forEach((b) => { b.disabled = !C.sel.size; });
+  };
   const mrow = (x, cvm) => {
     const lv = live[x.key] && !x.res, ho = !x.res && (out[x.a] || out[x.b]);
     const pill = h('span', { class: 'cz-live' + (lv ? ' on' : ''), title: '지금 경기 중이면 눌러서 표시해요', onclick: (e) => { e.stopPropagation(); if (live[x.key]) delete live[x.key]; else live[x.key] = true; upd(); } }, `${x.no}경기`);
@@ -1466,11 +1472,11 @@ function compView(c, redraw) {
         seg(C.pend ? 'p' : 'a', [['a', '모든 경기'], ['p', '예정 경기']], (v) => { C.pend = v === 'p'; saveView(); redraw(); }),
         isL && c.courts > 1 ? seg(C.cv ? 'c' : 'a', [['a', '한 줄 보기'], ['c', '경기장 보기']], (v) => { C.cv = v === 'c'; saveView(); redraw(); }) : null)),
       selOn ? h('div', { class: 'cz-bulk' },
-        h('div', { class: 'cz-bulk-h' }, h('b', null, `고른 경기 ${C.sel.size}개`), h('button', { type: 'button', class: 'sm', onclick: () => { shown.filter((x) => !hasSched(x)).forEach((x) => C.sel.add(x.key)); redraw(); } }, '일정 없는 경기 모두 고르기'),
+        h('div', { class: 'cz-bulk-h' }, h('b', { class: 'cz-bulk-cnt' }, `고른 경기 ${C.sel.size}개`), h('button', { type: 'button', class: 'sm', onclick: () => { shown.filter((x) => !hasSched(x)).forEach((x) => C.sel.add(x.key)); syncSel(); } }, '일정 없는 경기 모두 고르기'),
           h('span', { class: 'muted' }, '경기 줄을 누르거나 네모 칸을 체크해요')),
         schedLine(C.bulk, schedOpt(c, { today: true, compact: true, extra: [
-          h('button', { type: 'button', class: 'sm primary', disabled: !C.sel.size, onclick: () => { if (!C.bulk.date && !C.bulk.period && !String(C.bulk.place || '').trim()) return toast('날짜나 교시를 골라 주세요', true); const n0 = C.sel.size; C.sel.forEach((k) => setSched(c, k, C.bulk)); C.sel.clear(); upd(); toast(`${n0}경기에 일정을 저장했어요`); } }, '저장하기'),
-          h('button', { type: 'button', class: 'sm', disabled: !C.sel.size, onclick: () => { C.sel.clear(); redraw(); } }, '체크 일괄 해제')] }))) : null,
+          h('button', { type: 'button', class: 'sm primary cz-bulk-need', disabled: !C.sel.size, onclick: () => { if (!C.bulk.date && !C.bulk.period && !String(C.bulk.place || '').trim()) return toast('날짜나 교시를 골라 주세요', true); const n0 = C.sel.size; C.sel.forEach((k) => setSched(c, k, C.bulk)); C.sel.clear(); upd(); toast(`${n0}경기에 일정을 저장했어요`); } }, '저장하기'),
+          h('button', { type: 'button', class: 'sm cz-bulk-need', disabled: !C.sel.size, onclick: () => { C.sel.clear(); syncSel(); } }, '체크 일괄 해제')] }))) : null,
       canSched && !list.some(hasSched) && !selOn ? h('div', { class: 'cz-schtip' }, `경기마다 "📅 일정 등록"을 눌러 날짜·교시·${placeWord(c)}을 적어 두면 날짜순으로 볼 수 있고, 날짜와 교시를 정한 경기는 시간표에 올라가요.`) : null,
       !shown.length ? h('div', { class: 'muted', style: 'padding:16px;text-align:center' }, '남은 경기가 없어요.')
         : useCv ? h('div', { class: 'cz-courts', style: `--cn:${c.courts}` }, Array.from({ length: c.courts }, (_, i) => h('div', { class: 'cz-court' }, h('b', { class: 'cz-court-h' }, `${i + 1}경기장`), view.filter((x) => x.court === i + 1).map((x) => mrow(x, true)))))
@@ -1527,7 +1533,7 @@ function bmBox(c, x, nm, open) {
   const sv = (k) => (!r ? null : c.scoring === 'wdl' ? (r.w === k ? '승' : '') : k === 'a' ? r.sa : r.sb);
   return h('button', { type: 'button', class: 'cz-bm' + (x.bye ? ' bye' : '') + (x.a != null && x.b != null && !x.bye ? ' play' : '') + (r ? ' done' : ''), 'data-key': x.key, onclick: () => open(x) },
     x.no ? h('small', null, (x.rn ? (x.name === '결승' ? '결승' : `${x.name} ${x.rn}경기`) : `${x.no}경기`) + (c.courts > 1 && x.court ? ` · ${x.court}경기장` : '')) : null,
-    hasSched(x) ? h('small', { class: 'cz-bsch' }, [x.date ? fmtDay(x.date) : '', x.period ? APP.perName(x.period) : '', x.place || ''].filter(Boolean).join(' · ')) : null,
+    hasSched(x) ? h('small', { class: 'cz-bsch' }, x.date ? h('span', null, fmtDay(x.date)) : null, x.period || x.place ? h('span', null, [x.period ? APP.perName(x.period) : '', x.place || ''].filter(Boolean).join(', ')) : null) : null,   // 날짜 / 교시, 장소 — 들어가면 한 줄, 좁으면 두 줄
     line(x.a, r ? r.w === 'a' : x.bye && x.a != null, sv('a'), 0), line(x.b, r ? r.w === 'b' : x.bye && x.b != null, sv('b'), 1));
 }
 /* 대진표: 상자를 놓고 선은 SVG로 이어요 (이긴 쪽 선은 색) */
@@ -1780,10 +1786,11 @@ APP.pages.contest = () => {
           h('span', { class: 'cz-cbar' }, bar(pct, icOf(x)), h('em', null, C.missing.has(x.id) ? '기록 없음' : pct + '%'))); })),
       h('div', { class: 'cz-topbtns' }, lockBtn, h('button', { class: 'sm primary', onclick: create }, '+ 대회 만들기'), h('button', { class: 'sm', onclick: () => archiveBox(redraw) }, '보관함' + (kept ? ` ${kept}` : ''))));
     if (!live.length) return wrap.replaceChildren(top, h('div', { class: 'card cz-empty' }, h('div', { class: 'muted', style: 'margin-bottom:14px' }, '진행 중인 대회가 없어요. 먼저 새 대회를 만들어 주세요.'), h('button', { class: 'primary big', onclick: create }, '+ 대회 만들기')));
-    const body = h('div', null, APP.loading());
+    const sy = window.scrollY, cached = !!C.cache[C.cur];
+    const body = h('div', { style: cached ? `min-height:${(wrap.lastChild && wrap.lastChild.offsetHeight) || 0}px` : null }, cached ? null : APP.loading());   // 이미 불러온 대회면 높이를 유지해 화면이 위로 튀지 않게
     wrap.replaceChildren(top, body);
     const c = await getContest(C.cur).catch((e) => { toast(errMsg(e), true); return null; });
-    if (c) { ctxFor(c); return body.replaceChildren(compView(c, redraw)); }
+    if (c) { ctxFor(c); body.replaceChildren(compView(c, redraw)); body.style.minHeight = ''; if (cached && Math.abs(window.scrollY - sy) > 2) window.scrollTo(0, sy); return; }
     const it = C.index.list.find((x) => x.id === C.cur);
     body.replaceChildren(h('div', { class: 'card placeholder' },
       h('p', null, it ? `"${it.name}" 대회의 기록을 찾을 수 없어요. 목록에만 남아 있는 대회예요.` : '대회 기록을 불러오지 못했어요.'),

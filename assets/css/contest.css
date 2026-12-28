@@ -771,3 +771,7 @@ body{margin:0;font-family:'Pretendard',-apple-system,BlinkMacSystemFont,'Apple S
 .cz-bulk-h .muted{font-size:12px}
 .cz-bulk button.sm{padding:5px 10px;white-space:nowrap}
 @media (max-width:700px){.cz-sline.compact{flex-wrap:wrap}}
+/* 대진표 경기 상자의 일정: 날짜 / 교시, 장소 — 칸이 넉넉하면 한 줄, 좁으면 두 줄 (글자 중간에서 끊기지 않게) */
+.cz-bm small.cz-bsch{display:flex;flex-wrap:wrap;column-gap:6px;row-gap:0;line-height:1.35}
+.cz-bm small.cz-bsch span{white-space:nowrap}
+.cz-mrow.sel{border-color:var(--primary);background:#f5f8ff}
