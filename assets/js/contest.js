@@ -20,7 +20,7 @@ const PRESETS = [
   { id: 'soccer', ic: '⚽', re: /축구|풋살|킥볼/, name: '축구', kind: 'team', size: 11, scoring: 'score', draw: true },
   { id: 'footbase', ic: '⚾', re: /발야구/, name: '발야구', kind: 'team', size: 9, scoring: 'score', draw: true },
   { id: 'basket', ic: '🏀', re: /농구/, name: '농구', kind: 'team', size: 5, scoring: 'score', draw: false },
-  { id: 'dodge', ic: '🏐', re: /피구/, name: '피구', kind: 'team', size: 12, scoring: 'wdl', draw: false },
+  { id: 'dodge', ic: '@dodge', re: /피구/, name: '피구', kind: 'team', size: 12, scoring: 'wdl', draw: false },
   { id: 'volley', ic: '🏐', re: /배구/, name: '배구', kind: 'team', size: 6, scoring: 'sets', sets: 3, draw: false },
   { id: 'baseball', ic: '⚾', re: /야구|티볼|소프트볼/, name: '야구·티볼', kind: 'team', size: 9, scoring: 'score', draw: true },
   { id: 'hand', ic: '🤾', re: /핸드볼/, name: '핸드볼', kind: 'team', size: 7, scoring: 'score', draw: true },
@@ -50,7 +50,7 @@ const presetText = (P) => !P ? '' : P.kind === 'team' ? `팀전 · 한 팀 ${P.s
   : P.kind === 'bowling' ? '개인전(팀전도 가능) · 볼링 점수판으로 스트라이크·스페어까지 자동 계산'
   : `개인전 · ${SCWORD[P.scoring]}${P.draw ? ' · 무승부 있음' : ''}`;
 /* 종목 규칙을 대회 만들기 설정(d)에 적용 */
-const presetBanner = (P) => h('div', { class: 'cz-preset' }, h('b', null, `${P.ic} ${P.name} 규칙으로 맞췄어요`), h('span', null, '아래 설정은 모두 바꿀 수 있어요.'));
+const presetBanner = (P) => h('div', { class: 'cz-preset' }, h('b', null, icEl(P.ic), ` ${P.name} 규칙으로 맞췄어요`), h('span', null, '아래 설정은 모두 바꿀 수 있어요.'));
 function applyPreset(d, P) {
   d.sport = P ? P.id : null; d.teamSize = null;
   if (!P) return;
@@ -473,17 +473,25 @@ const stepper = (val, min, max, on, cls) => h('div', { class: 'cz-stepper ' + (c
   h('input', { type: 'number', inputmode: 'numeric', value: val, min, max, onchange: (e) => on(Math.max(min, Math.min(max, Number(e.target.value) | 0))) }),
   h('button', { type: 'button', onclick: () => on(Math.min(max, val + 1)) }, '+'));
 /* 종목 이름 → 어울리는 아이콘 (설정에서 바꿀 수 있어요) */
-const SPORTS = [[/축구|풋살|킥볼|발야구/, '⚽'], [/농구/, '🏀'], [/배구|피구|티볼 ?배구/, '🏐'], [/야구|티볼|소프트볼/, '⚾'], [/배드민턴|셔틀/, '🏸'], [/탁구/, '🏓'],
+const SPORTS = [[/축구|풋살|킥볼|발야구/, '⚽'], [/농구/, '🏀'], [/피구/, '@dodge'], [/배구|티볼 ?배구/, '🏐'], [/야구|티볼|소프트볼/, '⚾'], [/배드민턴|셔틀/, '🏸'], [/탁구/, '🏓'],
   [/테니스|정구/, '🎾'], [/줄넘기|줄다리기/, '🪢'], [/이어달리기|계주|달리기|육상|마라톤|릴레이/, '🏃'], [/수영/, '🏊'], [/볼링/, '🎳'], [/골프|그라운드 ?골프/, '⛳'],
   [/핸드볼/, '🤾'], [/플라잉 ?디스크|원반|프리스비/, '🥏'], [/컬링/, '🥌'], [/씨름|레슬링/, '🤼'], [/태권도|유도|검도|무술/, '🥋'], [/하키|플로어볼/, '🏑'],
   [/럭비|풋볼|플래그/, '🏉'], [/자전거|사이클/, '🚴'], [/스키|썰매/, '⛷️'], [/스케이트|빙상/, '⛸️'], [/양궁|활쏘기|과녁/, '🎯'], [/다트/, '🎯'], [/체스|바둑|장기|오목/, '♟️'],
   [/보드게임|윷|주사위|카드/, '🎲'], [/퀴즈|골든벨|도전/, '❓'], [/노래|합창|음악/, '🎵'], [/그림|미술/, '🎨'], [/줄|공기|딱지|제기/, '🪀'], [/게임|e스포츠|이스포츠/, '🎮']];
 const sportIcon = (name) => { const t = String(name || ''); for (const [re, ic] of SPORTS) if (re.test(t)) return ic; return '🏆'; };
 const icOf = (x) => (x && x.icon) || sportIcon(x && x.name);
-const ICON_PICKS = ['⚽', '🏀', '🏐', '⚾', '🏸', '🏓', '🎾', '🏃', '🪢', '🥏', '🏉', '🏑', '🎳', '⛳', '🥌', '🤼', '🥋', '♟️', '🎲', '❓', '🎯', '🏊', '🚴', '🏆'];
+/* 그림 아이콘: 이모지가 없는 종목은 '@이름'으로 저장하고 그림(SVG)으로 그림. 피구공 = 빨간 고무공 */
+const IC_SVG = {
+  '@dodge': '<svg viewBox="0 0 64 64" aria-hidden="true"><defs><radialGradient id="czDg" cx="38%" cy="32%" r="70%"><stop offset="0" stop-color="#ff8a7a"/><stop offset=".55" stop-color="#e53935"/><stop offset="1" stop-color="#9f1d1d"/></radialGradient></defs>'
+    + '<circle cx="32" cy="32" r="29" fill="url(#czDg)" stroke="#7f1d1d" stroke-width="1.5"/>'
+    + '<path d="M6 26c10 5 42 5 52 0M6 38c10-5 42-5 52 0" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="3" stroke-linecap="round"/>'
+    + '<ellipse cx="23" cy="16" rx="8" ry="4" fill="#fff" fill-opacity=".45" transform="rotate(-25 23 16)"/></svg>' };
+const IC_NAME = { '@dodge': '피구공' };
+const icEl = (ic) => { if (!IC_SVG[ic]) return ic; const sp = document.createElement('span'); sp.className = 'cz-icsvg'; sp.title = IC_NAME[ic] || ''; sp.innerHTML = IC_SVG[ic]; return sp; };
+const ICON_PICKS = ['⚽', '🏀', '🏐', '@dodge', '⚾', '🏸', '🏓', '🎾', '🏃', '🪢', '🥏', '🏉', '🏑', '🎳', '⛳', '🥌', '🤼', '🥋', '♟️', '🎲', '❓', '🎯', '🏊', '🚴', '🏆'];
 const RUN_KIND = (ic) => /🏃|🏊|🚴|🤾|🤼|⛷️|⛸️/.test(ic) ? 'hop' : /🏆|❓|🎵|🎨|🎮|♟️|🎯/.test(ic) ? 'sway' : 'roll';
 const bar = (pct, ic) => h('span', { class: 'cz-bar' + (ic ? ' has-run' : '') }, h('i', { style: `width:${pct}%` }),
-  ic ? h('span', { class: 'cz-run', style: `left:${pct}%` }, h('em', null, ic)) : null);
+  ic ? h('span', { class: 'cz-run', style: `left:${pct}%` }, h('em', null, icEl(ic))) : null);
 /* 아이콘 고르기 칸 (d.icon: 비우면 이름으로 자동) */
 function iconField(d, onChange) {
   const box = h('div', { class: 'field cz-icf' });
@@ -492,10 +500,10 @@ function iconField(d, onChange) {
     const auto = sportIcon(d.name), cur = d.icon || auto;
     box.replaceChildren(h('label', null, '진행 바 아이콘'),
       h('div', { class: 'cz-icrow' },
-        h('span', { class: 'cz-icnow' }, cur),
-        h('input', { value: d.icon || '', placeholder: `자동: ${auto}`, maxlength: 4, style: 'width:90px', oninput: (e) => { d.icon = e.target.value.trim(); box.querySelector('.cz-icnow').textContent = d.icon || sportIcon(d.name); if (onChange) onChange(); } }),
+        h('span', { class: 'cz-icnow' }, icEl(cur)),
+        h('input', { value: IC_SVG[d.icon] ? '' : d.icon || '', placeholder: IC_SVG[d.icon] ? IC_NAME[d.icon] : `자동: ${IC_NAME[auto] || auto}`, maxlength: 4, style: 'width:90px', oninput: (e) => { d.icon = e.target.value.trim(); box.querySelector('.cz-icnow').replaceChildren(icEl(d.icon || sportIcon(d.name))); if (onChange) onChange(); } }),
         h('button', { type: 'button', class: 'sm', 'data-noic': '1', onclick: () => { d.icon = ''; rd(); } }, '자동으로')),
-      h('div', { class: 'cz-icpick' }, ICON_PICKS.map((ic) => h('button', { type: 'button', class: 'cz-icb' + (cur === ic ? ' on' : ''), 'data-noic': '1', onclick: () => { d.icon = ic; rd(); } }, ic))),
+      h('div', { class: 'cz-icpick' }, ICON_PICKS.map((ic) => h('button', { type: 'button', class: 'cz-icb' + (cur === ic ? ' on' : ''), 'data-noic': '1', title: IC_NAME[ic] || '', onclick: () => { d.icon = ic; rd(); } }, icEl(ic)))),
       h('div', { class: 'muted', style: 'font-size:12px' }, '대회 이름에 맞춰 자동으로 골라요. 아이콘을 누르면 그 종목에 맞는 팀 구성·점수 방식으로 다음 설정을 맞춰요.'));
   };
   rd(); box.refresh = rd;
@@ -1074,7 +1082,7 @@ function wizard(onCreate) {
   };
   let step = 0;
   const pvw = h('div', { class: 'cz-preset' });
-  const showPreset = () => { const P = presetFor(d.name, d.icon); pvw.replaceChildren(...(P ? [h('b', null, `${P.ic} ${P.name} 규칙으로 맞춰요`), h('span', null, presetText(P))] : [h('span', { class: 'muted' }, '아이콘을 고르면 그 종목에 맞는 팀 구성·점수 방식으로 맞춰 드려요. (안 골라도 돼요)')])); };
+  const showPreset = () => { const P = presetFor(d.name, d.icon); pvw.replaceChildren(...(P ? [h('b', null, icEl(P.ic), ` ${P.name} 규칙으로 맞춰요`), h('span', null, presetText(P))] : [h('span', { class: 'muted' }, '아이콘을 고르면 그 종목에 맞는 팀 구성·점수 방식으로 맞춰 드려요. (안 골라도 돼요)')])); };
   const wicf = iconField(d, showPreset);
   const LABEL = { scope: '참가 반', format: '대회 방식', unit: '참가 단위', rules: '경기 규칙', people: '참가자', classes: '참가 반 확인', bwrule: '경기 규칙', bwteam: '팀 나누기' };
   const stepKeys = () => (d.format === 'bw' ? ['scope', 'format', 'bwrule', 'bwteam'] : d.inter ? ['scope', 'format', 'rules', 'classes'] : ['scope', 'format', 'unit', 'rules', 'people']);
@@ -1172,7 +1180,7 @@ function wizard(onCreate) {
           T.teams = Array.from({ length: Math.min(32, k) }, (_, i) => ({ id: uid(), name: `${i + 1}팀`, members: [] })); T.pool = roster().map((x) => x.num); T.per = d.teamSize === 2 ? 2 : null; T.manual = d.teamSize === 2;
         }
         const P = d.sport ? PRESETS.find((x) => x.id === d.sport) : null;
-        content = h('div', null, P && d.teamSize ? h('p', { class: 'cz-note', style: 'margin:0 0 8px' }, `${P.ic} ${P.name}: 한 팀 ${d.teamSize}명 기준으로 ${T.teams.length}팀을 만들었어요. 팀 수·팀당 인원은 아래에서 바꿀 수 있어요.`) : null, teamBoard(T, rd, false));
+        content = h('div', null, P && d.teamSize ? h('p', { class: 'cz-note', style: 'margin:0 0 8px' }, icEl(P.ic), ` ${P.name}: 한 팀 ${d.teamSize}명 기준으로 ${T.teams.length}팀을 만들었어요. 팀 수·팀당 인원은 아래에서 바꿀 수 있어요.`) : null, teamBoard(T, rd, false));
       }
       const es = entrants(), n = es.length, P = n >= 2 ? seedsFor(n).length : 0;
       const games = isL ? (n * (n - 1) / 2) * d.legs : Math.max(0, n - 1) + (d.third && n >= 4 ? 1 : 0);

@@ -813,3 +813,6 @@ body{margin:0;font-family:'Pretendard',-apple-system,BlinkMacSystemFont,'Apple S
 .cz-bowl-f.ten{width:66px;min-width:0}
 .cz-bowl-cells .cz-bowl-in{flex:1 1 0;width:0 !important;min-width:0 !important;height:auto;font-size:14px}
 .cz-bowl-card .cz-hs{overflow-x:auto}
+/* 그림 아이콘 (피구공 등): 글자 크기에 맞춤 */
+.cz-icsvg{display:inline-flex;width:1.05em;height:1.05em;vertical-align:-0.15em}
+.cz-icsvg svg{width:100%;height:100%;display:block}
