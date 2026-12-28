@@ -229,7 +229,7 @@
     if (cols.indexOf('data_student') >= 0) { try { await refreshStudentStats(); } catch (e) { console.warn('학생 수 갱신 실패', e); } }
   }
   const newId = (col) => db.collection(col).doc().id;
-  const ALL_COLS = ['app_config', 'data_basic', 'data_task_school', 'data_task_memo', 'data_student', 'data_sub_timetable', 'data_add_timetable', 'data_gym_timetable', 'data_room_timetable', 'data_budget', 'data_supply', 'data_overview', 'data_basic_timetable', 'data_mall', 'data_links', 'data_sheet_rows'];
+  const ALL_COLS = ['app_config', 'data_basic', 'data_task_school', 'data_task_memo', 'data_student', 'data_sub_timetable', 'data_add_timetable', 'data_gym_timetable', 'data_room_timetable', 'data_budget', 'data_supply', 'data_overview', 'data_basic_timetable', 'data_mall', 'data_links', 'data_sheet_rows', 'data_contest'];
   // 파이어베이스 콘솔에서 직접 고친 뒤 모든 기기가 새로 받게 하려면 호출합니다.
   async function resetCaches() {
     const inc = {}; ALL_COLS.forEach((c) => { inc[c] = firebase.firestore.FieldValue.increment(1); });
@@ -1129,7 +1129,8 @@
   }
   const slotRow = (d, cls, per, name) => [isoLocal(d), cls, per, name];
   async function monthlyData() {
-    const [hol, gym0, room, sub, add] = await Promise.all([getHolidayMap(), getCol('data_gym_timetable'), getCol('data_room_timetable'), getCol('data_sub_timetable'), getCol('data_add_timetable')]);
+    const [hol, gym0, room, sub, add0, cont] = await Promise.all([getHolidayMap(), getCol('data_gym_timetable'), getCol('data_room_timetable'), getCol('data_sub_timetable'), getCol('data_add_timetable'), contestRows()]);
+    const add = add0.concat(cont.map((r) => ({ add_date: r.c_date, add_class: r.c_class, add_time: r.c_time, add_name: r.c_name })));   // 대회 경기도 강좌 칸에 함께 표시
     const gym = gym0.concat(room.map((r) => ({ gym_date: r.room_date, gym_class: r.room_class, gym_time: r.room_time, gym_place: r.room_place })));   // 컴실 등도 체육 공간과 같은 방식으로 표시
     const holidays = [...hol.entries()].sort().map(([k, v]) => [isoLocal(toDate(k)), v]);
     const gcfg = await generalCfg(); const periods = await basicPeriods();
@@ -1334,14 +1335,27 @@
     room: { col: 'data_room_timetable', d: 'room_date', c: 'room_class', t: 'room_time', n: 'room_place' }
   };
   const csvList = (v) => str(v).split(',').map((x) => x.trim()).filter(Boolean);
+  // 대회 관리에서 날짜·교시를 정한 경기 (대회 페이지가 저장할 때 rows 에 미리 계산해 둠). 시간표에서는 고칠 수 없고 대회 관리에서만 고침.
+  //  한 줄 = 한 반: { c_date: 'YYYY-MM-DD', c_class: '1반', c_time: '2교시', c_name: '농구(1반vs2반)', c_group: '농구' }
+  const CONTEST_DEF = { d: 'c_date', c: 'c_class', t: 'c_time', n: 'c_name' };
+  async function contestRows() {
+    const [g, docs] = await Promise.all([loadGeneral(), getCol('data_contest').catch(() => [])]); const out = [];
+    docs.forEach((d) => {
+      if (!/^c_/.test(str(d._id)) || Number(d.year) !== Number(g.year) || !d.rows) return;
+      let list; try { list = JSON.parse(d.rows); } catch (e) { return; }
+      (Array.isArray(list) ? list : []).forEach((r) => (r.classes || []).forEach((cls) => out.push({ c_date: str(r.date), c_class: str(cls), c_time: str(r.per), c_name: str(r.name), c_group: str(r.group || r.name) })));
+    });
+    return out;
+  }
   const josa = (w, pair) => { const [a, b] = pair.split('/'); const code = str(w).trim().slice(-1).charCodeAt(0); return code >= 0xAC00 && code <= 0xD7A3 ? (((code - 0xAC00) % 28) ? a : b) : b; };
   // 같은 날짜·같은 이름의 일정은 하나의 항목으로 묶어서 돌려줍니다.
   //  - 교시마다 학급 구성이 같으면 교시도 합칩니다. (예: 11월 2일 4·5교시 1, 4, 8, 9, 10반 심폐소생술 → 하나)
   //  - 교시마다 학급 구성이 다르면 같은 학급 구성끼리만 묶습니다.
   async function groupedEvents() {
     const byPeriod = new Map();
-    const lists = await Promise.all(Object.values(EV_SOURCES).map((def) => getCol(def.col)));   // 네 종류를 차례로가 아니라 동시에 받음
-    Object.entries(EV_SOURCES).forEach(([source, def], si) => {
+    const SRC = Object.assign({}, EV_SOURCES, { contest: CONTEST_DEF });   // + 대회 경기 일정
+    const lists = await Promise.all(Object.values(SRC).map((def) => (def === CONTEST_DEF ? contestRows() : getCol(def.col))));   // 여러 종류를 차례로가 아니라 동시에 받음
+    Object.entries(SRC).forEach(([source, def], si) => {
       lists[si].forEach((r) => {
         const d = toDate(r[def.d]), cls = str(r[def.c]).trim(); if (!d || !cls) return;
         const per = str(r[def.t]).trim(), name = str(r[def.n]).trim(); const k = source + '|' + ymd(d) + '|' + per + '|' + name;
@@ -1370,7 +1384,9 @@
         return { success: true, holidays: [...hol.entries()].map(([k, v]) => ({ date: k, name: v })), rawEvents, year: g.year, classCount: g.classNames.length, periods };
       }
       // p09
-      const [hol, add, allGroups] = await Promise.all([getHolidayMap(), getCol('data_add_timetable'), getCfg('course_groups', [])]);
+      const [hol, add0, allGroups, cont] = await Promise.all([getHolidayMap(), getCol('data_add_timetable'), getCfg('course_groups', []), contestRows()]);
+      // 대회 경기는 대회 이름으로 묶어서(농구 1반vs2반, 3반vs4반 → 농구) 강좌처럼 보여 줌
+      const add = add0.concat(cont.map((r) => ({ add_date: r.c_date, add_class: r.c_class, add_time: r.c_time, add_name: r.c_group })));
       const sp = yearSpan(g.year); const groups = allGroups.filter((x) => x.year === undefined || x.year === null || Number(x.year) === g.year);   // 범주도 지금 학년도 것만
       const events = add.map((r) => ({ d: toDate(r.add_date), r })).filter((x) => x.d && x.d >= sp.start && x.d <= sp.end)   // 지금 학년도 날짜의 강좌만
         .map((x) => ({ date: ymd(x.d), classNm: str(x.r.add_class), period: str(x.r.add_time), course: str(x.r.add_name).trim() }));
@@ -1391,7 +1407,9 @@
   // 수정/삭제/추가: 추가된 일정(add)만 고칩니다. 같은 일정으로 묶인 모든 반이 함께 바뀝니다. (전담·체육 공간 일정은 각자의 시간표 페이지에서 수정)
   SERVER.modifyScheduleData = async function (action, oldData, newData) {
     try {
-      const source = (oldData && oldData.source) || 'add'; const def = EV_SOURCES[source]; if (!def) return { success: false, error: '알 수 없는 일정입니다.' };
+      const source = (oldData && oldData.source) || 'add';
+      if (source === 'contest') return { success: false, error: '대회 경기 일정은 대회 관리에서 고쳐 주세요.' };
+      const def = EV_SOURCES[source]; if (!def) return { success: false, error: '알 수 없는 일정입니다.' };
       if (source === 'sub') return { success: false, error: '전담 시간표는 반별 일정에서 수정할 수 없습니다. 전담 시간표 페이지에서 수정해 주세요.' };
       if (source === 'gym') return { success: false, error: '체육 공간 일정은 특별실 시간표 페이지에서 수정해 주세요.' };
       fresh();
