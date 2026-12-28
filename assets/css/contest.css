@@ -775,3 +775,41 @@ body{margin:0;font-family:'Pretendard',-apple-system,BlinkMacSystemFont,'Apple S
 .cz-bm small.cz-bsch{display:flex;flex-wrap:wrap;column-gap:6px;row-gap:0;line-height:1.35}
 .cz-bm small.cz-bsch span{white-space:nowrap}
 .cz-mrow.sel{border-color:var(--primary);background:#f5f8ff}
+/* 경기 줄: 목록 칸이 좁으면(모바일·좁은 창) 배지는 윗줄, 이름 vs 이름은 아랫줄 전체 폭으로 — 이름이 틀 밖으로 삐져나가지 않게 */
+.cz-mlist{container-type:inline-size}
+@container (max-width: 680px){
+  .cz-mrow{grid-template-columns:minmax(0,1fr) max-content minmax(0,1fr);row-gap:2px}
+  .cz-mrow > .cz-mmeta{grid-column:1 / -1}
+  .cz-mrow.dg{grid-template-columns:22px minmax(0,1fr) max-content minmax(0,1fr)}
+  .cz-mrow.dg > .cz-grip, .cz-mrow.dg > .cz-selck{grid-row:1 / span 2}
+  .cz-mrow.dg > .cz-mmeta{grid-column:2 / -1}
+  .cz-mrow > .cz-ma, .cz-mrow > .cz-mb, .cz-mrow > .cz-msc{padding-top:0}
+  .cz-mrow .cz-ma, .cz-mrow .cz-mb{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal}
+  .cz-mrow .cz-msc{font-size:17px}
+}
+.cz-bcell.ghost{visibility:hidden}
+/* 종목 규칙 안내 */
+.cz-preset{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;border:1px solid #c7d2fe;background:#eef2ff;border-radius:8px;padding:8px 12px;margin:6px 0 10px;font-size:13px;color:#3730a3}
+.cz-preset b{font-size:14px}
+/* 청백전 팀전: 출전 선수 이름 묶음 */
+.bw-court.many{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;align-items:center}
+.bw-court.many small{width:100%;text-align:center;color:var(--muted);font-size:12px}
+.bw-mem{background:rgba(255,255,255,.75);border-radius:6px;padding:2px 7px;font-size:13px;font-weight:600}
+/* 볼링 점수판 */
+.cz-bowl-side{border:1px solid var(--line);border-radius:8px;padding:8px;margin-bottom:8px}
+.cz-bowl-h{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.cz-bowl-h .cz-bowl-tot{margin-left:auto;font-size:22px;color:var(--primary)}
+.cz-bowl-card{margin-top:6px}
+.cz-bowl-nm{display:flex;justify-content:space-between;font-size:13px;font-weight:600;margin-bottom:3px}
+.cz-bowl-row{display:flex;gap:0;min-width:max-content}
+.cz-bowl-f{display:flex;flex-direction:column;align-items:center;border:1px solid #cbd2da;margin-left:-1px;min-width:52px;background:#fff}
+.cz-bowl-f.ten{min-width:74px}
+.cz-bowl-f small{font-size:10px;color:var(--muted);line-height:1.4}
+.cz-bowl-cells{display:flex;border-top:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;width:100%}
+.cz-bowl-in{width:100%;min-width:0;border:0 !important;border-left:1px solid #e5e7eb !important;border-radius:0 !important;text-align:center;padding:4px 0 !important;font-size:15px;font-weight:700;background:transparent}
+.cz-bowl-in:first-child{border-left:0 !important}
+.cz-bowl-sum{font-size:14px;font-weight:700;min-height:20px;line-height:20px}
+.cz-bowl-f{width:46px;min-width:0;flex:none}
+.cz-bowl-f.ten{width:66px;min-width:0}
+.cz-bowl-cells .cz-bowl-in{flex:1 1 0;width:0 !important;min-width:0 !important;height:auto;font-size:14px}
+.cz-bowl-card .cz-hs{overflow-x:auto}
