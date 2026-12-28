@@ -54,33 +54,44 @@
 
   // ================================================================ 로그인 (페이지에 들어올 때마다 비밀번호를 묻습니다)
   let tries = 0, lockUntil = 0;
+  // 예산 페이지의 [카드 설정] 팝업(?only=budget): 예산 설정만 보여 주고 다른 관리자 화면은 열 수 없음
+  const ONLY = window.__GP_ONLY === 'budget' ? 'budget' : '';
+  if (ONLY) {
+    document.title = '예산 카드 설정';
+    const g = $('gate'); g.querySelector('h2').textContent = '예산 카드 설정'; $('pw').placeholder = '명렬표 비밀번호';
+    const lk = $('lock'); if (lk) lk.remove();
+  }
   async function tryLogin() {
     const err = $('pwErr');
     if (Date.now() < lockUntil) { err.textContent = '여러 번 틀려 ' + Math.ceil((lockUntil - Date.now()) / 1000) + '초 뒤에 다시 입력할 수 있습니다.'; err.classList.remove('hidden'); return; }
-    const r = await GP.login('admin', $('pw').value); $('pw').value = '';
+    const r = await GP.login(ONLY ? 'access' : 'admin', $('pw').value); $('pw').value = '';   // 예산 카드 설정 팝업은 명렬표 비밀번호
     if (r.success) { tries = 0; start(); return; }
     if (++tries >= 5) { tries = 0; lockUntil = Date.now() + 30000; }
     err.textContent = r.message || '비밀번호가 일치하지 않습니다.'; err.classList.remove('hidden');
   }
   $('login').onclick = tryLogin; $('pw').onkeydown = (e) => { if (e.key === 'Enter') tryLogin(); };
-  $('lock').onclick = () => { GP.logout().then(() => location.reload()); };
+  if ($('lock')) $('lock').onclick = () => { GP.logout().then(() => location.reload()); };
 
   { const st = document.createElement('style'); st.textContent = 'input.no-spin::-webkit-outer-spin-button,input.no-spin::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}input.no-spin{-moz-appearance:textfield}'; document.head.appendChild(st); }
   const TABS = [['year', '학년도 설정'], ['time', '시간표 설정'], ['basic', '학년 기초 설정'], ['space', '공간 개방 설정'], ['assign', '시간표 배정'], ['budget', '예산 설정'], ['data', '비밀번호/데이터 관리'], ['banjung', '반배정']];
-  let tab = 'year';
+  if (ONLY) TABS.splice(0, TABS.length, ...TABS.filter((t) => t[0] === ONLY));
+  let tab = ONLY || 'year';
   const TABS_KEYS = TABS.map((t) => t[0]);
+  // 팝업: 예산 페이지에서 이미 비밀번호를 확인했으면(또는 명렬표·관리자로 로그인돼 있으면) 바로 열기
+  if (ONLY) { let ok = GP.hasLevel('access'); try { const t = parent.__gpBudgetCfgOk; if (t && Date.now() - t < 60000) ok = true; } catch (e) { /* 무시 */ } if (ok) setTimeout(() => start(), 0); }
   // 예산 페이지에서 비밀번호를 확인하고 넘어온 경우에는 다시 묻지 않습니다.
   try { const jump = sessionStorage.getItem('gp_admin_open'); if (jump) { sessionStorage.removeItem('gp_admin_open'); if (TABS_KEYS.indexOf(jump) >= 0) tab = jump; if (GP.hasLevel('admin')) setTimeout(() => start(), 0); } } catch (e) { /* 무시 */ }
   // 다른 페이지에서 특정 부분으로 바로 가기 (예: 전담 시간표 페이지의 톱니 → 전담 시간표 일괄 업로드)
   try { const to = sessionStorage.getItem('gp_admin_scroll'); if (to) { sessionStorage.removeItem('gp_admin_scroll'); let n = 0; const t = setInterval(() => { const el = document.getElementById(to); if (el || ++n > 50) { clearInterval(t); if (el) { const box = el.closest('.border.rounded-xl') || el; box.scrollIntoView({ behavior: 'smooth', block: 'center' }); box.style.transition = 'box-shadow .3s'; box.style.boxShadow = '0 0 0 3px #5f88f3'; setTimeout(() => { box.style.boxShadow = ''; }, 2500); } } }, 100); } } catch (e) { /* 무시 */ }
   async function start() {
     // 학년을 바꾸고 다시 연 경우: 그 학년의 학년도를 지금 학년도에 맞춤(이전 학년도 자료는 보관)
-    try { const ny = sessionStorage.getItem('gp_need_year'); if (ny) { sessionStorage.removeItem('gp_need_year'); busy(true, '학년도를 맞추는 중...'); try { await APP.setYear(parseInt(ny, 10)); notifyMeta(); } finally { busy(false); } } } catch (e) { console.error(e); }
+    try { const ny = !ONLY && sessionStorage.getItem('gp_need_year'); if (ny) { sessionStorage.removeItem('gp_need_year'); busy(true, '학년도를 맞추는 중...'); try { await APP.setYear(parseInt(ny, 10)); notifyMeta(); } finally { busy(false); } } } catch (e) { console.error(e); }
     startTab();
   }
   function startTab() {
-    if (!window.__migTried) { window.__migTried = true; APP.migrateYearTags().then((ch) => { if (ch) toast('이전 학년도 데이터를 정리했습니다. 다른 페이지는 새로고침하면 반영됩니다.'); }).catch((e) => console.warn('학년도 표시 정리 보류', e)); }
+    if (!ONLY && !window.__migTried) { window.__migTried = true; APP.migrateYearTags().then((ch) => { if (ch) toast('이전 학년도 데이터를 정리했습니다. 다른 페이지는 새로고침하면 반영됩니다.'); }).catch((e) => console.warn('학년도 표시 정리 보류', e)); }
     $('gate').classList.add('hidden'); $('app').classList.remove('hidden');
+    if (ONLY) { $('tabs').parentElement.style.display = 'none'; }
     $('tabs').innerHTML = TABS.map(([k, l]) => '<button data-t="' + k + '" class="px-4 py-2 text-sm font-semibold rounded-t-lg border-b-2 ' + (k === tab ? 'border-indigo-600 text-indigo-700' : 'border-transparent text-slate-500 hover:text-slate-800') + '">' + l + '</button>').join('');
     $('tabs').querySelectorAll('button').forEach((b) => b.onclick = () => { tab = b.dataset.t; start(); });
     const go = ({ year: () => renderBasic('year'), time: renderTime, basic: () => renderBasic('basic'), assign: () => window.GPAssign.render(view, { toast, esc, BTN, BTN_P, BTN_G, INP, CARD }), space: renderSpace, budget: renderBudget, data: renderData, banjung: () => window.BJ.renderAdmin(view, { toast, esc, BTN, BTN_P, BTN_G, INP, CARD }) })[tab];

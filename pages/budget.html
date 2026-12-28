@@ -4,16 +4,16 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>예산</title>
-  <link rel="stylesheet" href="../assets/css/tw-base.css?v=20261224v">
-  <script src="../assets/js/gp-icons.js?v=20261224v"></script>
+  <link rel="stylesheet" href="../assets/css/tw-base.css?v=20261224w">
+  <script src="../assets/js/gp-icons.js?v=20261224w"></script>
   <script>window.__GP_PAGE__ = 'budget';</script>
-  <script src="../assets/js/fb-boot.js?v=20261224v"></script>
-  <script src="../assets/js/firebase-config.js?v=20261224v"></script>
-  <script src="../assets/js/gas-shim.js?v=20261224v"></script>
-  <script src="../assets/js/app-data.js?v=20261224v"></script>
-  <script src="../assets/js/dnd.js?v=20261224v"></script>
-  <script src="../assets/js/xlsx-lite.js?v=20261224v"></script>
-  <script src="../assets/js/gsheet-export.js?v=20261224v"></script>
+  <script src="../assets/js/fb-boot.js?v=20261224w"></script>
+  <script src="../assets/js/firebase-config.js?v=20261224w"></script>
+  <script src="../assets/js/gas-shim.js?v=20261224w"></script>
+  <script src="../assets/js/app-data.js?v=20261224w"></script>
+  <script src="../assets/js/dnd.js?v=20261224w"></script>
+  <script src="../assets/js/xlsx-lite.js?v=20261224w"></script>
+  <script src="../assets/js/gsheet-export.js?v=20261224w"></script>
   <style>
     body { font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif; background:#f8fafc; }
     /* ---- 구글 스프레드시트 느낌의 표 ---- */
@@ -92,8 +92,8 @@
   .sup-zero { background:linear-gradient(110deg,#fef08a 0%,#fde047 40%,#fffbeb 50%,#fde047 60%,#fef08a 100%) !important; background-size:250% 100% !important; animation:supShine 2.2s linear infinite; border-color:#facc15 !important; }
   @media (prefers-reduced-motion:reduce) { .sup-zero { animation:none; } }
 </style>
-  <link rel="stylesheet" href="../assets/css/lock.css?v=20261224v">
-  <link rel="stylesheet" href="../assets/css/tw-util.css?v=20261224v">
+  <link rel="stylesheet" href="../assets/css/lock.css?v=20261224w">
+  <link rel="stylesheet" href="../assets/css/tw-util.css?v=20261224w">
 </head>
 <body class="px-4 md:px-6 pb-6 text-slate-800" style="padding-top:8px">
   <div class="max-w-7xl mx-auto space-y-4">
@@ -331,7 +331,7 @@ async function renderCards() {
   box.innerHTML = cards.map((c, i) => '<div class="border border-slate-200 rounded-xl p-3 shadow-sm" style="background:' + esc(c.color || cardColor(c.name) || CARD_PALETTE[i % CARD_PALETTE.length]) + '"><div class="flex items-center gap-2 font-bold text-sm border-b border-black/10 pb-1 mb-1"><span class="min-w-0 truncate">' + esc(c.name) + '</span>' + execBar(c) + '</div>' +
     '<div class="flex justify-between text-xs"><span>배정액</span><b>' + fmt(c.assigned) + '</b></div><div class="flex justify-between text-xs"><span>사용액</span><b>' + fmt(c.used) + '</b></div>' +
     '<div class="flex justify-between text-sm mt-1 pt-1 border-t border-black/10"><span>잔액</span><b class="' + (c.balance < 0 ? 'text-red-600' : c.balance === 0 ? 'text-slate-400 font-bold' : 'text-blue-700') + '">' + fmt(c.balance) + '</b></div></div>').join('') +
-    '<div class="flex items-end"><button id="cardAdmin" class="flex items-center p-1.5 rounded-lg text-slate-800 hover:bg-slate-100" title="관리자 페이지로 이동 (예산 카드 관리)" aria-label="관리자"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12.2 2.5h-.4a2 2 0 0 0-2 2v.2a2 2 0 0 1-1 1.7l-.4.3a2 2 0 0 1-2 0l-.2-.1a2 2 0 0 0-2.7.7l-.2.4a2 2 0 0 0 .7 2.7l.2.1a2 2 0 0 1 1 1.7v.5a2 2 0 0 1-1 1.7l-.2.1a2 2 0 0 0-.7 2.7l.2.4a2 2 0 0 0 2.7.7l.2-.1a2 2 0 0 1 2 0l.4.3a2 2 0 0 1 1 1.7v.2a2 2 0 0 0 2 2h.4a2 2 0 0 0 2-2v-.2a2 2 0 0 1 1-1.7l.4-.3a2 2 0 0 1 2 0l.2.1a2 2 0 0 0 2.7-.7l.2-.4a2 2 0 0 0-.7-2.7l-.2-.1a2 2 0 0 1-1-1.7v-.5a2 2 0 0 1 1-1.7l.2-.1a2 2 0 0 0 .7-2.7l-.2-.4a2 2 0 0 0-2.7-.7l-.2.1a2 2 0 0 1-2 0l-.4-.3a2 2 0 0 1-1-1.7v-.2a2 2 0 0 0-2-2Z" /><circle cx="12" cy="12" r="3" /></svg></button></div>';
+    '<div class="flex items-end"><button id="cardAdmin" class="flex items-center p-1.5 rounded-lg text-slate-800 hover:bg-slate-100" title="예산 카드 설정" aria-label="예산 카드 설정"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12.2 2.5h-.4a2 2 0 0 0-2 2v.2a2 2 0 0 1-1 1.7l-.4.3a2 2 0 0 1-2 0l-.2-.1a2 2 0 0 0-2.7.7l-.2.4a2 2 0 0 0 .7 2.7l.2.1a2 2 0 0 1 1 1.7v.5a2 2 0 0 1-1 1.7l-.2.1a2 2 0 0 0-.7 2.7l.2.4a2 2 0 0 0 2.7.7l.2-.1a2 2 0 0 1 2 0l.4.3a2 2 0 0 1 1 1.7v.2a2 2 0 0 0 2 2h.4a2 2 0 0 0 2-2v-.2a2 2 0 0 1 1-1.7l.4-.3a2 2 0 0 1 2 0l.2.1a2 2 0 0 0 2.7-.7l.2-.4a2 2 0 0 0-.7-2.7l-.2-.1a2 2 0 0 1-1-1.7v-.5a2 2 0 0 1 1-1.7l.2-.1a2 2 0 0 0 .7-2.7l-.2-.4a2 2 0 0 0-2.7-.7l-.2.1a2 2 0 0 1-2 0l-.4-.3a2 2 0 0 1-1-1.7v-.2a2 2 0 0 0-2-2Z" /><circle cx="12" cy="12" r="3" /></svg></button></div>';
   // 반별 사용액 통계 카드: 예산 카드 아래 줄을 바꿔 한 줄 전체로 표시 (반별배부액보다 많이 쓴 반은 빨간 굵은 글씨)
   box.insertAdjacentHTML('beforeend', stats.map((c, i) => { const st = c.stats; const T = (label, v, red, note) => '<div class="bg-white/70 border border-black/10 rounded-lg px-3 py-2 min-w-0"><div class="text-xs font-semibold text-slate-500">' + label + (note ? '<span class="font-normal text-slate-400 hidden sm:inline"> ' + note + '</span>' : '') + '</div><div class="text-right font-bold ' + (red ? 'text-red-600' : '') + '">' + fmt(v) + '</div></div>';
     return '<div class="border border-slate-200 rounded-xl p-3 shadow-sm space-y-2" style="grid-column:1/-1;background:' + esc(c.color || cardColor(c.name) || CARD_PALETTE[(cards.length + i) % CARD_PALETTE.length]) + '">' +
@@ -845,24 +845,43 @@ function renderSupplyBox() {
       '<div class="text-right font-bold' + (minus ? ' text-red-600' : '') + '">' + fmt(u) + '</div><div class="text-right text-xs' + (minus ? ' text-red-600 font-bold' : ' text-slate-500') + '">잔액 ' + fmt(left) + '</div></div>'; }).join('');
 }
 
-// ======================= 관리자 페이지로 가기 (비밀번호 확인) =======================
+// ======================= 예산 카드 설정 (명렬표 비밀번호 → 이 페이지 위 팝업) =======================
+//  관리자 페이지로 넘어가지 않고, 관리자 페이지의 '예산 설정' 부분만 팝업 안에 띄웁니다(admin.html?only=budget: 다른 관리자 화면은 열 수 없음).
+//  닫으면 예산 카드를 다시 불러옵니다.
 function openAdminGate() {
+  if (GP.hasLevel('access')) return openBudgetCfg();   // 명렬표·관리자 비밀번호로 이미 들어와 있으면 바로
   const wrap = document.createElement('div'); wrap.className = 'fixed inset-0 bg-black/40 flex items-center justify-center p-4 z-50';
-  wrap.innerHTML = '<div class="gp-lock-card"><h2>관리자 확인</h2>' +
-    '<input id="gPw" type="password" autocomplete="off" class="gp-lock-in" placeholder="관리자 비밀번호"><p id="gErr" class="gp-lock-err hidden">비밀번호가 일치하지 않습니다.</p>' +
+  wrap.innerHTML = '<div class="gp-lock-card"><h2>예산 카드 설정</h2>' +
+    '<input id="gPw" type="password" autocomplete="off" class="gp-lock-in" placeholder="명렬표 비밀번호"><p id="gErr" class="gp-lock-err hidden">비밀번호가 일치하지 않습니다.</p>' +
     '<div class="gp-lock-row"><button id="gNo" class="gp-lock-cancel">취소</button><button id="gOk" class="gp-lock-btn" style="margin-top:0">확인</button></div></div>';
   document.body.appendChild(wrap);
   const go = async () => {
-    const r = await GP.login('admin', wrap.querySelector('#gPw').value); wrap.querySelector('#gPw').value = '';
+    const ok = wrap.querySelector('#gOk'); ok.disabled = true;
+    const r = await GP.login('access', wrap.querySelector('#gPw').value); wrap.querySelector('#gPw').value = ''; ok.disabled = false;
     if (!r.success) { const ge = wrap.querySelector('#gErr'); ge.textContent = r.message || '비밀번호가 일치하지 않습니다.'; ge.classList.remove('hidden'); return; }
-    try { sessionStorage.setItem('gp_admin_open', 'budget'); sessionStorage.setItem('gp_admin_budget_page', mode); } catch (e) { /* 무시 */ }
-    wrap.remove();
-    try { if (parent !== window) { parent.__gpKeepAuth = 'admin'; parent.location.hash = '#/admin'; return; } } catch (e) { /* 아래로 */ }
-    location.href = 'admin.html';
+    wrap.remove(); window.__gpBudgetCfgOk = Date.now(); openBudgetCfg();
   };
   wrap.querySelector('#gNo').onclick = () => wrap.remove(); wrap.querySelector('#gOk').onclick = go;
   wrap.onkeydown = (e) => { if (e.key === 'Enter') go(); else if (e.key === 'Escape') wrap.remove(); };
   wrap.querySelector('#gPw').focus();
+}
+function openBudgetCfg() {
+  if (document.getElementById('bcfg')) return;
+  if (GP.hasLevel('access')) window.__gpBudgetCfgOk = Date.now();
+  try { sessionStorage.setItem('gp_admin_budget_page', mode); } catch (e) { /* 무시 */ }   // 지금 보고 있는 예산 페이지의 카드부터
+  const wrap = document.createElement('div'); wrap.id = 'bcfg'; wrap.className = 'fixed inset-0 bg-black/40 flex items-center justify-center p-2 sm:p-4 z-50';
+  wrap.innerHTML = '<div class="bg-slate-50 rounded-2xl shadow-xl w-full flex flex-col overflow-hidden" style="max-width:1100px;height:min(92vh,900px)">' +
+    '<div class="flex items-center gap-2 px-4 py-2.5 bg-white border-b border-slate-200"><b class="text-base">예산 카드 설정</b><span class="text-xs text-slate-400 hidden sm:inline">고친 내용은 바로 저장돼요. 닫으면 예산 카드에 반영됩니다.</span>' +
+    '<button id="bcfgX" type="button" class="ml-auto px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-sm font-semibold">닫기</button></div>' +
+    '<div class="relative flex-1"><p id="bcfgL" class="absolute inset-0 flex items-center justify-center text-sm text-slate-400">불러오는 중...</p>' +
+    '<iframe id="bcfgF" title="예산 카드 설정" class="absolute inset-0 w-full h-full border-0" style="background:transparent"></iframe></div></div>';
+  document.body.appendChild(wrap);
+  const f = wrap.querySelector('#bcfgF'); f.onload = () => { const l = wrap.querySelector('#bcfgL'); if (l) l.remove(); };
+  f.src = 'admin.html?only=budget';
+  const close = async () => { wrap.remove(); document.removeEventListener('keydown', esc1); try { await load(true); renderAll(); } catch (e) { setState('error', e.message); } };
+  const esc1 = (e) => { if (e.key === 'Escape' && !document.querySelector('.fixed.inset-0:not(#bcfg)')) close(); };
+  wrap.querySelector('#bcfgX').onclick = close; document.addEventListener('keydown', esc1);
+  wrap.addEventListener('mousedown', (e) => { if (e.target === wrap) close(); });
 }
 
 // ======================= 예산 페이지 추가 =======================

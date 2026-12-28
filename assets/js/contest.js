@@ -484,7 +484,7 @@ const icOf = (x) => (x && x.icon) || sportIcon(x && x.name);
 const IC_IMG = { '@dodge': 'dodgeball.png', '@volley': 'volleyball.png', '🏐': 'volleyball.png' };   // 이모지가 없거나 바꾼 종목은 그림 파일 (assets/img)
 const IC_SVG = IC_IMG;   // 아래 코드에서 '그림 아이콘인지' 확인할 때 같이 씀
 const IC_NAME = { '@dodge': '피구공', '@volley': '배구공', '🏐': '배구공' };
-const icEl = (ic) => { if (!IC_IMG[ic]) return ic; const im = document.createElement('img'); im.className = 'cz-icsvg'; im.alt = im.title = IC_NAME[ic] || ''; im.src = '../assets/img/' + IC_IMG[ic] + '?v=20261224v'; im.draggable = false; return im; };
+const icEl = (ic) => { if (!IC_IMG[ic]) return ic; const im = document.createElement('img'); im.className = 'cz-icsvg'; im.alt = im.title = IC_NAME[ic] || ''; im.src = '../assets/img/' + IC_IMG[ic] + '?v=20261224w'; im.draggable = false; return im; };
 const ICON_PICKS = ['⚽', '🏀', '🏐', '@dodge', '⚾', '🏸', '🏓', '🎾', '🏃', '🪢', '🥏', '🏉', '🏑', '🎳', '⛳', '🥌', '🤼', '🥋', '♟️', '🎲', '❓', '🎯', '🏊', '🚴', '🏆'];
 const RUN_KIND = (ic) => /🏃|🏊|🚴|🤾|🤼|⛷️|⛸️/.test(ic) ? 'hop' : /🏆|❓|🎵|🎨|🎮|♟️|🎯/.test(ic) ? 'sway' : 'roll';
 const bar = (pct, ic) => h('span', { class: 'cz-bar' + (ic ? ' has-run' : '') }, h('i', { style: `width:${pct}%` }),

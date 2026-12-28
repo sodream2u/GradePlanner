@@ -99,7 +99,7 @@
   const LS = (() => { try { localStorage.setItem('__gp', '1'); localStorage.removeItem('__gp'); return localStorage; } catch (e) { return null; } })();
   // 이 기기에 저장해 둔 사본: 시크릿/사생활 보호 모드에서는 localStorage 가 막히거나 창을 닫으면 사라지므로,
   // 바깥 틀(index.html)이 열려 있는 동안은 그 메모리에도 함께 두어 페이지를 옮겨 다녀도 다시 내려받지 않게 합니다.
-  const MEM = (() => { try { if (window.__GP_SHARED_FB && window.parent && window.parent !== window) return window.parent.__gpMem || (window.parent.__gpMem = {}); } catch (e) { /* 단독 실행 */ } return {}; })();
+  const MEM = (() => { try { if (window.__GP_SHARED_FB && window.parent && window.parent !== window) { const R = window.__gpRoot || window.parent; return R.__gpMem || (R.__gpMem = {}); } } catch (e) { /* 단독 실행 */ } return {}; })();
   const readLocal = (name) => { try { const raw = MEM[PREFIX + name] || (LS && LS.getItem(lsKey(name))); return raw ? JSON.parse(raw) : null; } catch (e) { return null; } };
   const lsKey = (n) => 'gp_c_' + PREFIX + n;   // 학년마다 따로
   const idcmp = (a, b) => (a._id < b._id ? -1 : a._id > b._id ? 1 : 0);
@@ -1439,14 +1439,14 @@
 
   // 반별 일정 › 이름 정리(관리자): 지금 학년도 강좌 일정 이름 목록 / 여러 이름을 한 이름으로 바꾸기
   SERVER.listCourseNames = async function () {
-    if (!hasLevel('admin')) return { success: false, error: '관리자 비밀번호를 먼저 입력해 주세요.' };
+    if (!hasLevel('access')) return { success: false, error: '명렬표 비밀번호를 먼저 입력해 주세요.' };
     fresh(); const g = await loadGeneral(), sp = yearSpan(g.year); const cnt = {}, low = {};
     (await getCol('data_add_timetable')).forEach((r) => { const d = toDate(r.add_date), n = str(r.add_name).trim(); if (!d || !n || d < sp.start || d > sp.end) return; cnt[n] = (cnt[n] || 0) + 1; if (r.add_src === 'class') low[n] = (low[n] || 0) + 1; });
     return { success: true, names: Object.keys(cnt).sort(natural).map((n) => ({ name: n, count: cnt[n], low: low[n] || 0 })) };
   };
   SERVER.renameCourseNames = async function (oldNames, newName) {
     try {
-      if (!hasLevel('admin')) return { success: false, error: '관리자 비밀번호를 먼저 입력해 주세요.' };
+      if (!hasLevel('access')) return { success: false, error: '명렬표 비밀번호를 먼저 입력해 주세요.' };
       newName = str(newName).trim(); const olds = (oldNames || []).map((x) => str(x).trim()).filter(Boolean);
       if (!newName) return { success: false, error: '바꿀 이름을 입력해 주세요.' };
       if (!olds.length) return { success: false, error: '바꿀 일정 이름을 하나 이상 고르세요.' };

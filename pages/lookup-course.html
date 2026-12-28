@@ -2,12 +2,12 @@
 <html lang="ko">
 <head>
   <script>window.__GP_PAGE__ = 'p09';</script>
-  <script src="../assets/js/fb-boot.js?v=20261224v"></script>
+  <script src="../assets/js/fb-boot.js?v=20261224w"></script>
   
-  <link rel="stylesheet" href="../assets/css/tw-base.css?v=20261224v">
-  <script src="../assets/js/gp-icons.js?v=20261224v"></script>
-  <script src="../assets/js/firebase-config.js?v=20261224v"></script>
-  <script src="../assets/js/gas-shim.js?v=20261224v"></script>
+  <link rel="stylesheet" href="../assets/css/tw-base.css?v=20261224w">
+  <script src="../assets/js/gp-icons.js?v=20261224w"></script>
+  <script src="../assets/js/firebase-config.js?v=20261224w"></script>
+  <script src="../assets/js/gas-shim.js?v=20261224w"></script>
 
     <meta charset="UTF-8">
     <title>강좌별 시간표 조회</title>
@@ -82,8 +82,21 @@
         }
         .custom-select:focus { outline: none; border-color: #3b82f6; }
         .custom-select option { font-size: 1rem; }
+        /* 강좌 고르기 (범주 안에 하위 강좌를 접어 둔 드롭다운) */
+        #cm-btn { white-space: nowrap; max-width: 60vw; overflow: hidden; text-overflow: ellipsis; }
+        .cm-menu { position: absolute; left: 0; top: calc(100% + 4px); z-index: 60; min-width: 100%; width: max-content; max-width: min(340px, 92vw); max-height: min(65vh, 520px); overflow-y: auto; background: #fff; border: 1px solid #e2e8f0; border-radius: .6rem; box-shadow: 0 10px 25px rgba(15,23,42,.15); padding: 4px; }
+        .cm-row { display: flex; align-items: stretch; border-radius: .4rem; }
+        .cm-row:hover { background: #f1f5f9; }
+        .cm-row.on { background: #e0e7ff; }
+        .cm-pick { flex: 1; text-align: left; padding: 7px 10px; font-size: 1rem; background: none; border: 0; cursor: pointer; white-space: nowrap; }
+        .cm-grp .cm-pick { font-weight: 700; color: #1d4ed8; }
+        .cm-all .cm-pick { font-weight: 700; }
+        .cm-tog { flex: none; min-width: 46px; margin: 3px 2px 3px 8px; border: 0; background: #eff6ff; cursor: pointer; color: #2563eb; font-size: .9rem; font-weight: 700; border-radius: .4rem; }
+        .cm-tog:hover { background: #dbeafe; color: #1d4ed8; }
+        .cm-sub .cm-pick { padding-left: 28px; font-size: .95rem; color: #334155; }
+        .cm-sep { height: 1px; background: #e2e8f0; margin: 4px 6px; }
     </style>
-  <link rel="stylesheet" href="../assets/css/tw-util.css?v=20261224v">
+  <link rel="stylesheet" href="../assets/css/tw-util.css?v=20261224w">
 </head>
 <body class="text-gray-800 pb-10">
 
@@ -98,13 +111,14 @@
                 <!-- 강좌 선택 드롭다운 -->
                 <div class="flex items-center gap-2">
                     <label for="course-select" class="font-bold text-gray-600">강좌:</label>
-                    <select id="course-select" class="custom-select min-w-[150px]" onchange="renderTable()">
+                    <select id="course-select" class="custom-select min-w-[150px]" onchange="renderTable()" style="display:none" aria-hidden="true">
                         <option value="" disabled selected>로딩 중...</option>
                     </select>
+                    <div id="cm-wrap" class="relative"><button id="cm-btn" type="button" class="custom-select min-w-[150px] text-left" aria-haspopup="listbox" aria-expanded="false">로딩 중...</button><div id="cm-menu" class="cm-menu hidden" role="listbox"></div></div>
                     <button onclick="openGroupModal()" class="gpi-btn" data-tip="강좌 범주 관리" aria-label="강좌 범주 관리" style="font-size:1.125rem">✏️</button>
                 </div>
                 <!-- 다운로드 버튼: 고른 강좌를 몇 월치 받을지 고름 -->
-                <span class="inline-flex items-center gap-1"><button id="nameFixBtn" type="button" class="gpi-btn" data-gpi="edit" data-tip="일정 이름 정리 (관리자)" onclick="openNameFix()"></button><button onclick="openDownload()" type="button" class="gpi-btn" data-gpi="download" data-tip="내보내기"></button><button id="wideBtn" type="button" class="gp-wide" aria-label="화면 너비 조절"></button></span>
+                <span class="inline-flex items-center gap-1"><button id="nameFixBtn" type="button" class="gpi-btn" data-gpi="edit" data-tip="일정 이름 정리" onclick="openNameFix()"></button><button onclick="openDownload()" type="button" class="gpi-btn" data-gpi="download" data-tip="내보내기"></button><button id="wideBtn" type="button" class="gp-wide" aria-label="화면 너비 조절"></button></span>
             </div>
             <!-- 월 고르기: 반별 일정처럼 3월 ~ 2월 둥근 버튼 (강좌 선택 줄 아래) -->
             <div id="month-menu" class="flex flex-wrap justify-center gap-1 mt-2"></div>
@@ -218,7 +232,8 @@
             const allOpt = document.createElement('option');
             allOpt.value = '__ALL__'; allOpt.textContent = '전체'; allOpt.style.fontWeight = 'bold';
             select.appendChild(allOpt);
-            globalGroups.forEach(gr => {
+            const ko = (a, b) => String(a).localeCompare(String(b), 'ko', { numeric: true });
+            globalGroups.slice().sort((a, b) => ko(a.name, b.name)).forEach(gr => {
                 const option = document.createElement('option');
                 option.value = 'group::' + gr.name;
                 option.textContent = gr.name;
@@ -233,7 +248,63 @@
                 select.appendChild(option);
             });
             if (prev && Array.from(select.options).some(o => o.value === prev)) select.value = prev; else select.value = '__ALL__';
+            buildCourseMenu();
         }
+        // 보이는 강좌 고르기: 전체 → 범주(가나다순, 볼드, ▸를 누르면 묶인 강좌가 펼쳐짐) → 범주에 묶이지 않은 강좌
+        //   값은 숨겨 둔 #course-select 에 넣고 renderTable() — 다운로드 등 나머지 기능은 그대로 그 값을 씀
+        const cmOpen = new Set();
+        function cmLabel(v) {
+            if (v === '__ALL__') return '전체';
+            if (v.startsWith('group::')) return v.slice(7);
+            return v || '';
+        }
+        function cmSet(v) {
+            const select = document.getElementById('course-select');
+            if (select.value !== v) { select.value = v; renderTable(); }
+            cmClose(); buildCourseMenu();
+        }
+        function cmClose() { const m = document.getElementById('cm-menu'); m.classList.add('hidden'); document.getElementById('cm-btn').setAttribute('aria-expanded', 'false'); }
+        function buildCourseMenu() {
+            const btn = document.getElementById('cm-btn'), menu = document.getElementById('cm-menu'), select = document.getElementById('course-select');
+            if (!btn) return;
+            const cur = select.value || '';
+            if (globalDropdowns.length === 0 && globalGroups.length === 0) { btn.textContent = '데이터 없음'; menu.innerHTML = ''; return; }
+            const ko = (a, b) => String(a).localeCompare(String(b), 'ko', { numeric: true });
+            const groups = globalGroups.slice().sort((a, b) => ko(a.name, b.name));
+            const inGroup = new Set(); groups.forEach(g => (g.courses || []).forEach(c => inGroup.add(c)));
+            groups.forEach(g => { if ((g.courses || []).indexOf(cur) >= 0) cmOpen.add(g.name); });   // 고른 강좌가 들어 있는 범주는 펼쳐 둠
+            const row = (cls, v, text, tog) => '<div class="cm-row ' + cls + (v === cur ? ' on' : '') + '"><button type="button" class="cm-pick" role="option" data-v="' + escHtml(v) + '">' + escHtml(text) + '</button>' + (tog || '') + '</div>';
+            let h = row('cm-all', '__ALL__', '전체');
+            groups.forEach(g => {
+                const open = cmOpen.has(g.name), subs = (g.courses || []).filter(c => globalDropdowns.indexOf(c) >= 0).sort(ko);
+                h += row('cm-grp', 'group::' + g.name, g.name, '<button type="button" class="cm-tog" data-g="' + escHtml(g.name) + '" aria-label="' + escHtml(g.name) + ' 하위 강좌 ' + (open ? '접기' : '펼치기') + '" title="묶인 강좌 ' + subs.length + '개 ' + (open ? '접기' : '보기') + '">' + (open ? '▾' : '▸') + ' ' + subs.length + '</button>');
+                if (open) subs.forEach(c => { h += row('cm-sub', c, c); });
+            });
+            const rest = globalDropdowns.filter(c => !inGroup.has(c));
+            if (groups.length && rest.length) h += '<div class="cm-sep"></div>';
+            rest.forEach(c => { h += row('', c, c); });
+            menu.innerHTML = h;
+            btn.textContent = cmLabel(cur); btn.style.fontWeight = cur === '__ALL__' || cur.startsWith('group::') ? '700' : '';
+            btn.style.color = cur.startsWith('group::') ? '#1d4ed8' : '';
+            btn.title = cmLabel(cur);
+        }
+        (function () {
+            const btn = document.getElementById('cm-btn'), menu = document.getElementById('cm-menu');
+            btn.addEventListener('click', () => {
+                const open = menu.classList.contains('hidden');
+                if (!open) return cmClose();
+                buildCourseMenu(); menu.classList.remove('hidden'); btn.setAttribute('aria-expanded', 'true');
+                const on = menu.querySelector('.cm-row.on'); if (on) on.scrollIntoView({ block: 'nearest' });
+            });
+            menu.addEventListener('click', (e) => {
+                const t = e.target.closest('.cm-tog');
+                if (t) { const g = t.dataset.g; if (cmOpen.has(g)) cmOpen.delete(g); else cmOpen.add(g); const st = menu.scrollTop; buildCourseMenu(); menu.scrollTop = st; return; }   // ▸: 묶인 강좌 펼치기/접기 (메뉴는 열린 채로)
+                const p = e.target.closest('.cm-pick'); if (p) cmSet(p.dataset.v);
+            });
+            document.addEventListener('mousedown', (e) => { if (!e.target.closest('#cm-wrap')) cmClose(); });
+            document.addEventListener('touchstart', (e) => { if (!e.target.closest('#cm-wrap')) cmClose(); }, { passive: true });
+            document.addEventListener('keydown', (e) => { if (e.key === 'Escape') cmClose(); });
+        })();
 
         // ---- 강좌 범주 관리 (연필 아이콘) ----
         function escHtml(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
@@ -453,9 +524,9 @@
         }
     </script>
 <div id="group-modal" class="hidden fixed inset-0 bg-black bg-opacity-40 z-50 flex justify-center items-center p-4"><div class="bg-white rounded-xl shadow-xl w-full max-w-md p-4 max-h-[90vh] overflow-y-auto"><div class="flex justify-between items-center mb-3"><h3 class="font-bold">강좌 범주 관리</h3><button onclick="closeGroupModal()" class="text-gray-400 text-lg">✕</button></div><div id="group-modal-body"></div></div></div>
-<script src="../assets/js/today-scroll.js?v=20261224v"></script>
-<script src="../assets/js/xlsx-lite.js?v=20261224v"></script>
-<script src="../assets/js/gsheet-export.js?v=20261224v"></script>
+<script src="../assets/js/today-scroll.js?v=20261224w"></script>
+<script src="../assets/js/xlsx-lite.js?v=20261224w"></script>
+<script src="../assets/js/gsheet-export.js?v=20261224w"></script>
 <script>
 // ======================= 다운로드 (엑셀 / 구글 스프레드시트) =======================
 //  시트1 달력: 화면처럼 월별 달력 + 교시 칸 (반, 강좌)
@@ -583,7 +654,7 @@
   })();
 </script>
 <script>
-// ======================= 일정 이름 정리 (관리자) =======================
+// ======================= 일정 이름 정리 (명렬표 비밀번호) =======================
 //  같은 행사를 반마다 다르게 적은 이름(예: 뚜루 · 뚜루뚜루 · 뚜루코딩)을 골라 한 이름으로 한꺼번에 바꿉니다.
 (function () {
   const esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -613,15 +684,15 @@
   function close() { if (box) { box.remove(); box = null; } }
   window.openNameFix = async function () {
     try { const r = await run('listCourseNames'); if (r && r.success) return showList(r.names); } catch (e) { /* 로그인 필요 */ }
-    modal('<h3 class="font-bold text-lg">일정 이름 정리</h3><p class="text-sm text-slate-500">관리자 비밀번호를 입력하세요.</p>' +
-      '<input id="nfPw" type="password" autocomplete="off" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" placeholder="관리자 비밀번호"><p id="nfErr" class="text-sm text-red-600"></p>' +
+    modal('<h3 class="font-bold text-lg">일정 이름 정리</h3><p class="text-sm text-slate-500">명렬표 비밀번호를 입력하세요.</p>' +
+      '<input id="nfPw" type="password" autocomplete="off" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" placeholder="명렬표 비밀번호"><p id="nfErr" class="text-sm text-red-600"></p>' +
       '<div class="flex justify-end gap-2"><button type="button" id="nfNo" class="px-4 py-2 rounded-lg bg-slate-100 text-sm font-semibold">취소</button><button type="button" id="nfOk" class="px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm font-semibold">확인</button></div>');
     const pw = document.getElementById('nfPw'); pw.focus();
     const go = async () => {
       const b = document.getElementById('nfOk'); b.disabled = true; b.textContent = '확인 중...';
       try {
-        const r = await run('verifyAdminPassword', pw.value);
-        if (!r || !r.success) { document.getElementById('nfErr').textContent = (r && r.message) || '관리자 비밀번호가 일치하지 않습니다.'; b.disabled = false; b.textContent = '확인'; return; }
+        const r = await GP.login('access', pw.value);
+        if (!r || !r.success) { document.getElementById('nfErr').textContent = (r && r.message) || '비밀번호가 일치하지 않습니다.'; b.disabled = false; b.textContent = '확인'; return; }
         const l = await run('listCourseNames'); if (!l.success) throw new Error(l.error); showList(l.names);
       } catch (e) { document.getElementById('nfErr').textContent = String(e && e.message || e); b.disabled = false; b.textContent = '확인'; }
     };

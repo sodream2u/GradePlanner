@@ -48,8 +48,9 @@
   window.__gpConvRealm = conv;
   try {
     var p = window.parent;
+    try { while (p && p.__GP_SHARED_FB && p.parent && p.parent !== p) p = p.parent; } catch (e) { /* 무시 */ }   // 창 속의 창(예산 › 카드 설정 팝업)도 맨 위 창의 것을 씀
     if (p && p !== window && p.firebase && p.firebase.apps && p.firebase.apps.length && p.firebase.firestore) {
-      patch(p); window.firebase = p.firebase; window.__GP_SHARED_FB = true; return;
+      patch(p); window.firebase = p.firebase; window.__GP_SHARED_FB = true; window.__gpRoot = p; return;
     }
   } catch (e) { /* 다른 출처: 직접 불러옴 */ }
   document.write('<script src="' + FB + 'firebase-app-compat.js"><\/script><script src="' + FB + 'firebase-firestore-compat.js"><\/script><script src="' + FB + 'firebase-auth-compat.js"><\/script>');
