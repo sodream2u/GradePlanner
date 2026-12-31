@@ -778,7 +778,7 @@
       kind: str(i.row.list_budget_kind).trim(), classes: str(i.row.list_budget_classes).split(',').map((x) => x.trim()).filter(Boolean), common: (i.row.list_budget_common === undefined || i.row.list_budget_common === null) ? '' : i.row.list_budget_common, bar: str(i.row.list_budget_bar).trim() !== '0', ov: str(i.row.list_budget_ov).trim() }));
     const allClasses = (await APP.getGeneral()).classNames.slice();   // 반별사용액 통계의 기본 학급 = 관리자 > 학년 기초 설정의 학급
     items.forEach((it) => { if (/학년회비|친목회비/.test(it.name) && it.pages.indexOf('budget') >= 0 && it.pages.indexOf('fee') < 0) it.pages = it.pages.map((x) => (x === 'budget' ? 'fee' : x)); });   // 학년회비류는 '학년회비' 페이지로
-    // 학년 개요 표시(켬/끔): 따로 정하지 않은 카드는 학년 예산 페이지에 있으면 켬, 다른 예산 페이지만이면 끔
+    // 홈(학년 예산) 표시(켬/끔): 따로 정하지 않은 카드는 학년 예산 페이지에 있으면 켬, 다른 예산 페이지만이면 끔
     items.forEach((it) => { it.ov = it.ov === '1' ? true : it.ov === '0' ? false : (it.pages.indexOf('overview') >= 0 || it.pages.indexOf('budget') >= 0); it.pages = it.pages.filter((x) => x !== 'overview'); });
     const used = (name) => lines.filter((r) => r.name === name && !r.fee).reduce((a, r) => a + r.amount, 0);
     const added = (name) => lines.filter((r) => r.name === name && r.fee).reduce((a, r) => a + r.amount, 0);   // 학년회비 등 학급을 체크한 줄 = 배정액에 추가
@@ -842,7 +842,7 @@
             '<span class="flex shrink-0 gap-1"><label class="cursor-pointer relative" title="배경색">🎨<input type="color" data-color="' + i + '" value="' + colorOf(it) + '" class="absolute inset-0 opacity-0 cursor-pointer w-full h-full"></label><button data-edit="' + i + '" title="수정">✏️</button></span></div>' +
             '<div class="flex justify-between text-xs"><span>배정액</span><b>' + fmt(asg) + '</b></div><div class="flex justify-between text-xs"><span>사용액</span><b>' + fmt(u) + '</b></div>' +
             '<div class="flex justify-between text-sm mt-1 pt-1 border-t border-black/10"><span>잔액</span><b class="' + (bal < 0 ? 'text-red-600' : 'text-blue-700') + '">' + fmt(bal) + '</b></div>' +
-            '<label class="bd-ov flex items-center justify-between gap-2 text-[11px] font-semibold text-slate-600 mt-1 pt-1 border-t border-black/10 cursor-pointer" title="학년 개요 페이지의 학년 예산에 이 카드를 보일지 정합니다">학년 개요에 표시<input type="checkbox" class="gp-sw" data-ovt="' + i + '"' + (it.ov ? ' checked' : '') + '></label>' +
+            '<label class="bd-ov flex items-center justify-between gap-2 text-[11px] font-semibold text-slate-600 mt-1 pt-1 border-t border-black/10 cursor-pointer" title="홈의 학년 예산에 이 카드를 보일지 정합니다">홈에 표시<input type="checkbox" class="gp-sw" data-ovt="' + i + '"' + (it.ov ? ' checked' : '') + '></label>' +
             '<div class="text-[11px] text-slate-500 mt-1 pt-1 border-t border-black/10 leading-tight">' + (it.kind === 'classStats' ? '<b class="text-indigo-600">반별 사용액 통계</b> · ' : '') + '표시: ' + esc(where) + (it.kind !== 'classStats' && it.bar === false ? ' · 막대 숨김' : '') + '</div></div>';
         }).join('') + '<button id="bdAdd" class="border-2 border-dashed border-slate-300 rounded-xl text-3xl font-bold text-slate-400 hover:bg-indigo-50 hover:text-indigo-600 min-h-[110px]" title="예산 추가">+</button><button id="bdAddStats" class="border-2 border-dashed border-indigo-200 rounded-xl text-sm font-bold text-indigo-400 hover:bg-indigo-50 hover:text-indigo-600 min-h-[110px] px-2" title="반별 사용액 통계 추가">+ 반별 사용액<br>통계</button></div>' +
         (list.length ? '' : '<p class="text-sm text-slate-400">이 페이지에 표시되는 예산 카드가 없습니다. + 로 추가하거나, 전체 보기에서 카드의 ✏️ 로 표시할 페이지를 고르세요.</p>') + '</div>';

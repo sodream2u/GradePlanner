@@ -1,5 +1,5 @@
 /*
- * app-data.js : 홈 / 6학년 개요 / 관리자 페이지가 함께 쓰는 데이터 처리 (window.APP)
+ * app-data.js : 홈 / 관리자 페이지가 함께 쓰는 데이터 처리 (window.APP)
  * gas-shim.js(window.GP) 뒤에 불러옵니다.
  */
 (function () {
@@ -486,7 +486,7 @@
     ['p_mall', '쇼핑몰 ID'], ['p_links', '바로가기'], ['p_pw', '비밀번호 (특별실 비밀번호 목록)'], ['p_lists', '학급·과목·교시·공간 목록 (이 학년도)'],
     ['school', '학교 행사'], ['memo', '학년 일정'], ['add', '추가된 일정 (강좌별 시간표 조회)'], ['sub', '전담 시간표'], ['gym', '체육 공간 시간표'], ['room', '특별실 시간표'],
     ['sem', '학기·방학·휴일 설정'], ['cfg', '담임·전담교사, 공간 개방 설정'], ['groups', '강좌별 시간표 범주'], ['student', '학년 전체 명렬표'], ['basictt', '기초시간표'], ['budget', '예산 내역 (학년 예산·학년회비·추가한 예산 페이지)'],
-    ['supply', '학습준비물'], ['overview', '학년 개요 비고'], ['images', '특별실 시간표 이미지'], ['atts', '예산 첨부 이미지·파일'], ['ext', '내선번호 파일'], ['classroom', '교실 배치도 파일'], ['files', '그 밖에 이전 방식으로 올린 파일']
+    ['supply', '학습준비물'], ['overview', '홈 › 학년 개요 비고'], ['images', '특별실 시간표 이미지'], ['atts', '예산 첨부 이미지·파일'], ['ext', '내선번호 파일'], ['classroom', '교실 배치도 파일'], ['files', '그 밖에 이전 방식으로 올린 파일']
   ];
   async function planYear(year) {
     const r = yearRange(year); const created = (d) => !!d && inRange(toDate(d), r); const cur = await G.curYear(); const plan = [];

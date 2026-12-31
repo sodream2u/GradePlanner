@@ -6,11 +6,11 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
   <title>학년 통합 관리 시스템</title>
-  <link rel="icon" href="assets/icons/gp-favicon.ico?v=20261224w" sizes="any">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/gp-32.png?v=20261224w">
-  <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/gp-192.png?v=20261224w">
-  <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/gp-touch-180.png?v=20261224w">
-  <link rel="manifest" href="manifest.webmanifest?v=20261224w">
+  <link rel="icon" href="assets/icons/gp-favicon.ico?v=20261224x" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/gp-32.png?v=20261224x">
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/gp-192.png?v=20261224x">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/gp-touch-180.png?v=20261224x">
+  <link rel="manifest" href="manifest.webmanifest?v=20261224x">
   <meta name="theme-color" content="#4f78f2">
   <meta name="apple-mobile-web-app-title" content="학년 관리">
   <meta name="application-name" content="학년 관리">
@@ -40,7 +40,7 @@
     #clsSel .lbl { flex-shrink: 0; align-self: center; font-size: 11px; color: #94a3b8; margin-right: 2px; }
     @media (max-width: 900px) { #pageName { display: none; } #clsSel { justify-content: flex-start; } }
   </style>
-  <link rel="stylesheet" href="assets/css/themes.css?v=20261224w">
+  <link rel="stylesheet" href="assets/css/themes.css?v=20261224x">
   <style>
     /* 글씨 크기 버튼: 큰 '가' + 작은 '가' 아이콘 + 지금 단계 */
     #fontBtn { display: inline-flex; align-items: center; gap: 3px; }
@@ -66,7 +66,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-<script src="assets/js/firebase-config.js?v=20261224w"></script>
+<script src="assets/js/firebase-config.js?v=20261224x"></script>
 <script>
   // 바탕화면 위젯 바로 가기(?gpw=x,y,w,h): 창이 열리면 정해 둔 크기·위치로 스스로 옮김.
   //  (앱 창·작은 창에서만 동작하고, 일반 브라우저 탭에서는 브라우저가 무시함)
@@ -114,7 +114,7 @@
         if (rel === 'manifest') {
           var base = new URL('./', location.href).href;
           var m = { name: '학년 통합 관리 시스템', short_name: '학년 관리', id: base, start_url: base, scope: base, display: 'standalone', background_color: '#f8fafc', theme_color: '#4f78f2',
-            shortcuts: [{'name': '학년 개요', 'url': '#/overview'}, {'name': '반별 시간표', 'url': '#/lookup-class'}, {'name': '월간 시간표 조회', 'url': '#/timetable-monthly'}, {'name': '특별실 시간표', 'url': '#/timetable-room'}, {'name': '강좌별 시간표 조회', 'url': '#/lookup-course'}, {'name': '홈', 'url': '#/home'}].map(function (x) { return { name: x.name, url: base + x.url }; }),
+            shortcuts: [{'name': '홈', 'url': '#/home'}, {'name': '반별 시간표', 'url': '#/lookup-class'}, {'name': '월간 시간표 조회', 'url': '#/timetable-monthly'}, {'name': '특별실 시간표', 'url': '#/timetable-room'}, {'name': '강좌별 시간표 조회', 'url': '#/lookup-course'}, {'name': '홈', 'url': '#/home'}].map(function (x) { return { name: x.name, url: base + x.url }; }),
             icons: [{ src: ic.i192, sizes: '192x192', type: ic.i192.slice(5, ic.i192.indexOf(';')) }, { src: ic.i512, sizes: '512x512', type: ic.i512.slice(5, ic.i512.indexOf(';')) }, { src: ic.m512, sizes: '512x512', type: ic.m512.slice(5, ic.m512.indexOf(';')), purpose: 'maskable' }] };
           l.setAttribute('href', 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(m)));
         } else if (/apple-touch-icon/.test(rel)) l.setAttribute('href', ic.i180);
@@ -147,7 +147,7 @@
   try { var c = JSON.parse(localStorage.getItem('gp_meta')); if (c && c.year) meta = c; } catch (e) {}
 
   var MENU = [
-    ['홈', 'home'], ['__GRADE__학년 개요', 'overview'], ['학년 전체 명렬표', 'namelist'],
+    ['홈', 'home'], ['학년 전체 명렬표', 'namelist'],
     ['시간표', null],
     ['기초 시간표', 'timetable-basic'], ['전담 시간표', 'timetable-special'], ['반별 시간표', 'lookup-class'],
     ['특별실 시간표', 'timetable-room'], ['강좌별 시간표 조회', 'lookup-course'], ['월간 시간표 조회', 'timetable-monthly'], ['대회 관리', 'contest'],
@@ -192,8 +192,8 @@
       try {
         if (!d || !d.documentElement) return;
         if (THEME) d.documentElement.setAttribute('data-gp-theme', THEME); else d.documentElement.removeAttribute('data-gp-theme');
-        if (d !== document && d.head && !d.getElementById('gp-theme-css')) { var l = d.createElement('link'); l.id = 'gp-theme-css'; l.rel = 'stylesheet'; l.href = '../assets/css/themes.css?v=20261224w'; d.head.appendChild(l); }
-        if (d !== document && d.head && THEME && !d.getElementById('gp-theme-icons')) { var sc = d.createElement('script'); sc.id = 'gp-theme-icons'; sc.src = '../assets/js/theme-icons.js?v=20261224w'; d.head.appendChild(sc); }   // 디자인에 맞는 아이콘 그림 (기본 디자인일 때는 불러오지 않음)
+        if (d !== document && d.head && !d.getElementById('gp-theme-css')) { var l = d.createElement('link'); l.id = 'gp-theme-css'; l.rel = 'stylesheet'; l.href = '../assets/css/themes.css?v=20261224x'; d.head.appendChild(l); }
+        if (d !== document && d.head && THEME && !d.getElementById('gp-theme-icons')) { var sc = d.createElement('script'); sc.id = 'gp-theme-icons'; sc.src = '../assets/js/theme-icons.js?v=20261224x'; d.head.appendChild(sc); }   // 디자인에 맞는 아이콘 그림 (기본 디자인일 때는 불러오지 않음)
       } catch (e) {}
     });
     var tb = document.getElementById('themeBtn'); if (tb) tb.textContent = THEME_NAMES[THEMES.indexOf(THEME) < 0 ? 0 : THEMES.indexOf(THEME)];
@@ -234,7 +234,7 @@
     if (curPage === 'admin') { w.__gpSel = null; if (w.__gpClassFocus) w.__gpClassFocus.apply(); return; }
     try { if (w.__gpClassChanged) w.__gpClassChanged(w.__gpSel); } catch (e) { /* 무시 */ }   // 예산(학급운영비) 등: 고른 반으로 거르기
     if (w.__gpClassFocus) { w.__gpClassFocus.apply(); return; }
-    if (!d.getElementById('gp-class-focus')) { var sc = d.createElement('script'); sc.id = 'gp-class-focus'; sc.src = '../assets/js/class-focus.js?v=20261224w'; d.head.appendChild(sc); }
+    if (!d.getElementById('gp-class-focus')) { var sc = d.createElement('script'); sc.id = 'gp-class-focus'; sc.src = '../assets/js/class-focus.js?v=20261224x'; d.head.appendChild(sc); }
   }
   drawClassSel();
   document.getElementById('frame').addEventListener('load', applyClass);
@@ -260,11 +260,12 @@
   function route() {
     var page = location.hash.replace('#/', '') || 'home';
     if (!/^[a-z0-9-]+$/.test(page)) page = 'home';
+    if (page === 'overview') { page = 'home'; try { history.replaceState(null, '', '#/home'); } catch (e) { /* 무시 */ } }   // 학년 개요는 홈으로 합쳐짐(예전 바로 가기·위젯)
     // 다른 메뉴로 옮기면 비밀번호 페이지 로그인을 풉니다. (예산·전담 화면에서 관리자 비밀번호를 확인하고 관리자 페이지로 넘어가는 경우만 유지)
     var keep = window.__gpKeepAuth === page; window.__gpKeepAuth = null;
     if (!keep && curPage && curPage !== page) { try { if (firebase.auth && firebase.auth().currentUser) firebase.auth().signOut(); } catch (e) { /* 무시 */ } }
     curPage = page;
-    frame.src = 'pages/' + page + '.html?v=20261224w';
+    frame.src = 'pages/' + page + '.html?v=20261224x';
     items.forEach(function (a) { a.classList.toggle('active', a.dataset.page === page); });
     setOpen(false); applyMeta();
   }
@@ -310,7 +311,7 @@
 <script>
   // 새 버전 자동 확인: 브라우저가 예전 index.html 을 기억하고 있으면 version.json(캐시 없이 읽음)과 비교해 한 번 새로고침합니다.
   (function () {
-    var MINE = '20261224w';
+    var MINE = '20261224x';
     try {
       fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
         if (!j || !j.v || j.v === MINE) return;
